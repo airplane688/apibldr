@@ -68,13 +68,7 @@ export default function AsyncChannels({
   };
   return (
     <div className="component-workspace">
-      <div className="editor-intro">
-        <h2 className="content-title">Channels</h2>
-        <p className="lede">
-          Describe where messages flow and the operations your application
-          supports.
-        </p>
-      </div>
+      <h2 className="content-title">Channels</h2>
       <form
         className="component-name-form"
         onSubmit={(e) => {
@@ -107,11 +101,8 @@ export default function AsyncChannels({
       )}
       {!Object.keys(channels).length ? (
         <div className="component-empty">
-          <h3>No channels defined</h3>
-          <p>
-            A channel represents a topic, queue, routing key, or event address.
-            Add one above, then define the messages it carries.
-          </p>
+          <h3>No channels yet</h3>
+          <p>A channel is a topic, queue, routing key, or event address.</p>
         </div>
       ) : (
         <>

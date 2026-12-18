@@ -218,18 +218,7 @@ export default function ApiGraph({
           <button onClick={onSource}>Review unapplied source</button>
         </div>
       )}
-      <div className="graph-header">
-        <div>
-          <h2>Explore your API</h2>
-          <p className="muted">
-            Follow connections from your API to its definitions. Your route
-            stays on the canvas.
-          </p>
-        </div>
-        <button onClick={() => visit(graphNode(document)!)}>
-          <Network size={17} /> API overview
-        </button>
-      </div>
+      <h2 className="sr-only">Graph</h2>
       <nav className="graph-breadcrumbs" aria-label="Graph location">
         {crumbs.map((node, index) => (
           <span key={`${node.id}-${index}`}>
@@ -393,13 +382,13 @@ export default function ApiGraph({
                         )}
                       </span>
                       <strong>{node.label}</strong>
-                      <span>
-                        {selected
-                          ? `${connections.length} connections`
-                          : context
-                            ? 'Earlier in your route'
-                            : node.summary || 'Explore definition'}
-                      </span>
+                      {(selected || (!context && node.summary)) && (
+                        <span>
+                          {selected
+                            ? `${connections.length} connections`
+                            : node.summary}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -412,15 +401,15 @@ export default function ApiGraph({
                       {query
                         ? 'No matching connections'
                         : current.id === '#'
-                          ? 'Your API starts here'
+                          ? 'No paths or channels yet'
                           : 'No further connections'}
                     </strong>
                     <p>
                       {query
                         ? 'Try a name, method, or description.'
                         : current.id === '#'
-                          ? 'Add paths or channels in Designer, or load an example to explore.'
-                          : 'Inspect the definition in the details panel or return to a previous node.'}
+                          ? 'Add them in Designer.'
+                          : 'This definition has no references.'}
                     </p>
                     {query && (
                       <button onClick={() => setQuery('')}>Clear filter</button>
@@ -457,18 +446,10 @@ export default function ApiGraph({
               </div>
             )}
           </div>
-          <p className="graph-help muted small">
-            Your route stays connected. Select an earlier node to go back. Drag
-            or scroll to pan; Fit shows more of the route.
-          </p>
+          <p className="graph-help muted small">Drag or scroll to pan.</p>
         </div>
         <aside className="graph-details" aria-label="Selected node details">
-          <div className="graph-details-heading">
-            <span className="eyebrow">
-              Selected {current.kind.toLowerCase()}
-            </span>
-            <span className="graph-depth">Level {crumbs.length}</span>
-          </div>
+          <p className="graph-details-kind">{current.kind}</p>
           <h3 ref={heading} tabIndex={-1}>
             {current.label}
           </h3>
@@ -509,9 +490,7 @@ export default function ApiGraph({
             </p>
             <pre>{preview.slice(0, 12000)}</pre>
             {preview.length > 12000 && (
-              <p className="muted">
-                Preview truncated. Open Source for the complete definition.
-              </p>
+              <p className="muted">Truncated. Open Source to see all.</p>
             )}
           </details>
         </aside>

@@ -1,6 +1,6 @@
 import OperationExtras from './OperationExtras';
 import { useState, type FormEvent } from 'react';
-import { ArrowDownRight, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import {
   isObject,
   text,
@@ -54,14 +54,10 @@ export default function OperationEditor({
   }
   return (
     <>
-      <div className="eyebrow">Operation</div>
       <h2 className="operation-title">
         <span className={`method ${operation.method}`}>{operation.method}</span>{' '}
         <code>{operation.path}</code>
       </h2>
-      <p className="lede">
-        Describe what this endpoint does and what it returns.
-      </p>
       <section className="form-section operation-details">
         <h2>Details</h2>
         <div className="operation-fields">
@@ -100,7 +96,7 @@ export default function OperationEditor({
       </section>
       <section className="form-section">
         <h2>
-          <ArrowDownRight size={17} /> Responses{' '}
+          Responses{' '}
           <span className="count">
             {
               Object.keys(responses).filter((key) => !key.startsWith('x-'))
@@ -109,10 +105,7 @@ export default function OperationEditor({
           </span>
         </h2>
         {!Object.keys(responses).some((key) => !key.startsWith('x-')) && (
-          <p className="muted response-empty">
-            No responses yet. Add a status and description to explain what this
-            operation returns.
-          </p>
+          <p className="muted response-empty">No responses yet.</p>
         )}
         {Object.entries(responses)
           .filter(([key]) => !key.startsWith('x-'))
@@ -224,7 +217,6 @@ export default function OperationEditor({
         <button className="text-button danger" onClick={onDelete}>
           <Trash2 size={15} /> Remove operation
         </button>
-        <p className="muted small">You can restore it with Undo.</p>
       </div>
     </>
   );

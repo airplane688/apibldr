@@ -30,12 +30,11 @@ export default function SpecificationChecks({
     <section className="component-subsection">
       <h3>Specification validation</h3>
       <p className="muted">
-        Checks the bundled official schema and local references. Remote
-        references are reported without fetching them. Schema checks do not
-        prove runtime behavior or every semantic constraint.
+        Validates against the official schema and resolves local references.
+        Remote references are listed but not fetched.
       </p>
       <button disabled={busy} onClick={run}>
-        {busy ? 'Validating…' : 'Validate specification'}
+        {busy ? 'Validating…' : 'Validate'}
       </button>
       {checked && checked !== document && (
         <p role="status">
@@ -60,7 +59,7 @@ export default function SpecificationChecks({
             </ul>
           ) : (
             <p role="status" className="check-success">
-              Specification schema and local reference checks passed.
+              Schema and local references are valid.
             </p>
           )}
           {issues.length > 100 && (

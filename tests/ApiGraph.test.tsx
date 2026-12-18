@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import ApiGraph from '../src/components/ApiGraph';
@@ -27,7 +27,11 @@ it('drills down, opens the correct operation, filters and returns through breadc
     path: '/pet',
     method: 'post',
   });
-  await user.click(screen.getByRole('button', { name: 'API overview' }));
+  await user.click(
+    within(
+      screen.getByRole('navigation', { name: 'Graph location' }),
+    ).getByRole('button', { name: 'API' }),
+  );
   await user.type(screen.getByLabelText('Filter connections'), 'missing-node');
   expect(screen.getByText('No matching connections')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Clear filter' }));
@@ -45,7 +49,7 @@ it('handles empty APIs, draft notices and zoom using native accessible controls'
       onSource={source}
     />,
   );
-  expect(screen.getByText('Your API starts here')).toBeInTheDocument();
+  expect(screen.getByText('No paths or channels yet')).toBeInTheDocument();
   await user.click(
     screen.getByRole('button', { name: 'Review unapplied source' }),
   );

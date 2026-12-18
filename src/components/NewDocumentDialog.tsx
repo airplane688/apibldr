@@ -1,13 +1,49 @@
 import { useEffect, useRef, useState } from 'react';
+
+const specifications = [
+  {
+    label: 'OpenAPI — HTTP APIs',
+    options: [
+      ['openapi:3.1.0', 'OpenAPI 3.1'],
+      ['openapi:3.0.3', 'OpenAPI 3.0'],
+    ],
+  },
+  {
+    label: 'AsyncAPI — event-driven APIs',
+    options: [
+      ['asyncapi:2.6.0', 'AsyncAPI 2.6 (publish / subscribe)'],
+      ['asyncapi:2.0.0', 'AsyncAPI 2.0 (original ApiBldr)'],
+      ['asyncapi:3.0.0', 'AsyncAPI 3.0 (send / receive)'],
+      ['asyncapi:3.1.0', 'AsyncAPI 3.1 (send / receive)'],
+    ],
+  },
+] as const;
+
+/** Picks the listed specification closest to the current document's. */
+function closestSpecification(current: string) {
+  const values: string[] = specifications.flatMap((group) =>
+    group.options.map(([value]) => value),
+  );
+  if (values.includes(current)) return current;
+  const minor = current.split('.').slice(0, 2).join('.');
+  return (
+    values.find((value) => value.startsWith(`${minor}.`)) ??
+    values.find((value) => value.split(':')[0] === current.split(':')[0]) ??
+    values[0]
+  );
+}
+
 export default function NewDocumentDialog({
+  initialSpec = 'openapi:3.1.0',
   onClose,
   onCreate,
 }: {
+  initialSpec?: string;
   onClose: () => void;
   onCreate: (spec: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [spec, setSpec] = useState('asyncapi:2.6.0');
+  const [spec, setSpec] = useState(() => closestSpecification(initialSpec));
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
@@ -28,44 +64,28 @@ export default function NewDocumentDialog({
           onClose();
         }}
       >
-        <h2 id="new-document-heading">Choose an API specification</h2>
-        <p>
-          Create a new definition. Your current document can be restored with
-          Undo. Export it first if you need a separate copy.
-        </p>
+        <h2 id="new-document-heading">New API</h2>
+        <p>This replaces the current API. Undo restores it.</p>
         <label>
           Specification
           <select value={spec} onChange={(e) => setSpec(e.target.value)}>
-            <optgroup label="OpenAPI — HTTP APIs">
-              <option value="openapi:3.1.0">OpenAPI 3.1</option>
-              <option value="openapi:3.0.3">OpenAPI 3.0</option>
-            </optgroup>
-            <optgroup label="AsyncAPI — event-driven APIs">
-              <option value="asyncapi:2.6.0">
-                AsyncAPI 2.6 (publish / subscribe)
-              </option>
-              <option value="asyncapi:2.0.0">
-                AsyncAPI 2.0 (original ApiBldr)
-              </option>
-              <option value="asyncapi:3.0.0">
-                AsyncAPI 3.0 (send / receive)
-              </option>
-              <option value="asyncapi:3.1.0">
-                AsyncAPI 3.1 (send / receive)
-              </option>
-            </optgroup>
+            {specifications.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
         </label>
-        <p className="muted">
-          Changing the specification creates a fresh document; it does not
-          convert the semantics of your existing API.
-        </p>
         <div className="form-actions">
           <button type="button" autoFocus onClick={onClose}>
             Cancel
           </button>
           <button className="primary" type="submit">
-            Create definition
+            Create
           </button>
         </div>
       </form>

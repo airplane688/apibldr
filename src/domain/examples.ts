@@ -8,8 +8,7 @@ export const examples = [
     id: 'petstore',
     title: 'Swagger Petstore',
     specification: 'OpenAPI 3.1.0',
-    description:
-      'Explore 13 HTTP paths, 19 operations, reusable schemas, and authentication.',
+    description: '13 paths, 19 operations, schemas, and authentication.',
     source: petstore,
   },
   {
@@ -17,7 +16,7 @@ export const examples = [
     title: 'Streetlights Kafka API',
     specification: 'AsyncAPI 2.6.0',
     description:
-      'Explore four Kafka channels, messages, payload schemas, and secured brokers.',
+      'Four Kafka channels, messages, payload schemas, and secured brokers.',
     source: streetlights,
   },
 ] as const;

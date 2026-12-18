@@ -36,10 +36,10 @@ are required for local editing.
 | AsyncAPI 2.0–2.6   | Channels, publish/subscribe operations, messages, components, and schema checks |
 | AsyncAPI 3.0 / 3.1 | Channels, send/receive operations, messages, components, and schema checks      |
 
-Choose **New API** for a fresh definition in the current specification, or
-**Change specification** to select a different family/version. Changing the
-specification creates a new document; it does not convert an existing HTTP API
-into an event-driven API. Undo can restore the previous workspace.
+Choose **New API** and pick a specification family and version for a fresh
+definition. It defaults to the current specification. A new definition does not
+convert an existing HTTP API into an event-driven API. Undo can restore the
+previous workspace.
 
 ## Features
 
@@ -81,7 +81,7 @@ edits before changing sections. The complete document remains available in Sourc
 3. In Source, press **Ctrl+Space** for suggestions; use **↑/↓**, **Enter**, and
    **Esc** to select, insert, or dismiss them. Apply source changes to resume
    visual editing.
-4. Run **Validation → Validate specification** and review the reported locations.
+4. Run **Validation → Validate** and review the reported locations.
 5. Explore the **Graph**, then choose **Export → JSON or YAML** for a durable copy.
 
 Form suggestions use native browser dropdowns and allow custom values.
@@ -163,7 +163,7 @@ Built-in code generation has been retired because the generation service is no
 longer available. Export your definition as YAML or JSON to use it with external
 tooling. See [code generation status](docs/generator.md).
 
-The header includes GitHub resources and Help, and the footer shows local date/time.
+The header includes GitHub resources and Help.
 The feedback button loads the existing ApiBldr Appzi form on demand.
 Set `VITE_APPZI_PORTAL` and `VITE_APPZI_SURVEY` to use your own form, or set both
 to empty strings to disable it. These identifiers are public, not credentials.

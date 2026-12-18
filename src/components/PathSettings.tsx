@@ -142,8 +142,7 @@ export default function PathSettings({
           </p>
         )}
         <p className="muted small">
-          Enter a new address above to rename or copy this path with all its
-          methods.
+          Rename and copy include every method on this path.
         </p>
         <TextField
           label="Path summary"

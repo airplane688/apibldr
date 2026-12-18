@@ -30,9 +30,8 @@ export function SecurityRequirements({
     <section className="component-subsection">
       <h3>Security requirements</h3>
       <p className="muted">
-        Each row is an alternative (OR). Schemes in one row must all be
-        satisfied (AND). An empty object permits anonymous access. Defining a
-        scheme alone does not apply it.
+        Rows are alternatives (OR); every scheme in a row is required (AND). An
+        empty row allows anonymous access.
       </p>
       {requirements.length ? (
         requirements.map((req, index) => (
@@ -141,10 +140,7 @@ export default function GeneralSettings({
         : patch({ externalDocs: { ...external, ...fields } });
     return (
       <div className="form-section">
-        <h2 className="content-title">API documentation</h2>
-        <p className="lede">
-          Help people find the owner, license, and supporting documentation.
-        </p>
+        <h2 className="content-title">Documentation</h2>
         <section className="component-subsection">
           <h3>Contact</h3>
           {['name', 'email', 'url'].map((key) => (
@@ -203,11 +199,10 @@ export default function GeneralSettings({
   if (section === 'security')
     return (
       <div className="form-section">
-        <h2 className="content-title">API security</h2>
+        <h2 className="content-title">Security</h2>
         {async ? (
           <p>
-            AsyncAPI applies security requirements to servers. Open Servers to
-            configure authentication for a broker.
+            AsyncAPI sets security per server.
             <button onClick={() => onNavigate?.('servers')}>
               Configure server security
             </button>
@@ -229,9 +224,6 @@ export default function GeneralSettings({
     return (
       <div className="form-section">
         <h2 className="content-title">Tags</h2>
-        <p className="lede">
-          Group related operations and add links to their documentation.
-        </p>
         <form
           className="component-name-form"
           onSubmit={(e) => {
@@ -262,9 +254,7 @@ export default function GeneralSettings({
             {error}
           </p>
         )}
-        {!tags.length && (
-          <p>No tags defined. Add a tag to organize your API.</p>
-        )}
+        {!tags.length && <p className="muted">No tags yet.</p>}
         {tags.map(
           (tag, i) =>
             isObject(tag) && (
@@ -321,11 +311,6 @@ export default function GeneralSettings({
   return (
     <div className="form-section">
       <h2 className="content-title">Servers</h2>
-      <p className="lede">
-        {async
-          ? 'Configure the brokers and protocols your application uses.'
-          : 'List the base URLs where this API is available.'}
-      </p>
       <form
         className="component-name-form"
         onSubmit={(e) => {
@@ -376,9 +361,7 @@ export default function GeneralSettings({
           {error}
         </p>
       )}
-      {!servers.length && (
-        <p>No servers defined. Add the address clients should connect to.</p>
-      )}
+      {!servers.length && <p className="muted">No servers yet.</p>}
       {servers.map(([key, raw]) => {
         const value = isObject(raw) ? raw : {};
         const update = (fields: JsonObject) =>

@@ -23,10 +23,6 @@ export default function OperationExtras({
   return (
     <div className="form-section">
       <h2>Request & schemas</h2>
-      <p className="muted">
-        Describe request data and reusable definitions without leaving the
-        designer.
-      </p>
       <details className="advanced-details">
         <summary>
           Parameters <span>{parameters.length}</span>

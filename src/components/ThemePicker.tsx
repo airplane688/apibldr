@@ -29,7 +29,7 @@ export default function ThemePicker({
           />
           <span>
             <Icon size={16} />
-            <span className="theme-label">{label}</span>
+            <span className="sr-only">{label}</span>
           </span>
         </label>
       ))}

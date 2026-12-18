@@ -52,10 +52,10 @@ export default function ImportDialog({
           if (ok) onClose();
         }}
       >
-        <h2 id="import-heading">Import an API definition</h2>
+        <h2 id="import-heading">Import</h2>
         <p>
-          Import OpenAPI, AsyncAPI, or Swagger 2.0 as JSON or YAML. This
-          replaces the current definition; Undo restores your work.
+          OpenAPI, AsyncAPI, or Swagger 2.0, as JSON or YAML. This replaces the
+          current API; Undo restores it.
         </p>
         <fieldset className="import-options" disabled={busy}>
           <legend>Import from</legend>
@@ -94,8 +94,7 @@ export default function ImportDialog({
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
             <small id="import-file-hint">
-              JSON or YAML, up to 2 MB. Drag and drop onto the workspace also
-              works.
+              Up to 2 MB. You can also drop a file anywhere on the page.
             </small>
           </label>
         ) : (
@@ -113,8 +112,8 @@ export default function ImportDialog({
               aria-describedby="import-url-hint"
             />
             <small id="import-url-hint">
-              Use a direct JSON or YAML URL. The server must allow browser
-              access (CORS). No login credentials are sent.
+              The server must allow cross-origin requests. Credentials are not
+              sent.
             </small>
           </label>
         )}
@@ -124,9 +123,8 @@ export default function ImportDialog({
           </p>
         )}
         {busy && (
-          <p role="status">
-            Importing definition… Your current document stays unchanged until
-            the import succeeds.
+          <p role="status" className="sr-only">
+            Importing…
           </p>
         )}
         <div className="form-actions">

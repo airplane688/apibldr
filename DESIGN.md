@@ -5,25 +5,25 @@
 Developers create API contracts through visual forms and editable source, then
 export portable specifications. Preserve imported fields and unfinished drafts.
 The visual reference is the current [apibldr.com](https://apibldr.com/) designer:
-its cyan-to-slate header, ApiBldr logo, dark navigation rail, tabbed sidebar, and
-compact form controls. The refreshed UI keeps that identity while improving
-readability and action priority. Use the local `public/apibldr-logo.png` brand asset.
+its ApiBldr logo, dark navigation rail, tabbed sidebar, and compact form
+controls. The refreshed UI keeps that identity while improving readability and
+action priority. Use the local `public/apibldr-logo.png` brand asset.
 
 ## Layout
 
 ```text
-ApiBldr   New API · Examples · Change specification      Theme · GitHub · Help · Fullscreen
+ApiBldr   New API · Examples                       Theme · GitHub · Help · Fullscreen
 ----------------------------------------------------------------------
-Menu     | API Designer                   Saved  Undo Redo Import Export
+Menu     | Petstore API  OpenAPI 3.1.0      Saved  Undo Redo Import Export
 Designer |------------------------------------------------------------
-         | General Paths Components | Design / Information
-Code     | API Details              | API TITLE       API VERSION
-Source   | API Security             | DESCRIPTION
-         | API Documentation        | TERMS OF SERVICE
-Validate | Servers / Tags           | LOGO URL
-Validation                          | Operations / document checks
+Graph    | General Paths Components | Details
+Source   | Details                  | Title                 Version
+Validation Security               | Description
+         | Documentation            | More details (terms of service, logo)
+         | Servers                1 | 19 operations          Add operation
+         | Tags                   3 |
 ----------------------------------------------------------------------
-         | OpenAPI version                              Action feedback
+         | Action feedback                                        v2.1.1
 ```
 
 Designer, Graph, Source, and Validation are separate views. Graph, Source, and Validation use
@@ -40,12 +40,12 @@ height is bounded. All navigation links perform a real action. Component categor
   Text `#26364a`, muted `#61738a`, accent `#2869b2`, borders `#dce4ee`.
 - Dark surfaces: `#121923`, `#1b2533`, `#243246`; text `#e9eff7`, muted
   `#a8b7c9`, accent `#86c5ff`, borders `#33445a`.
-- Brand gradient: `#20b4d4` to `#383d4e` in light; `#087d9d` to `#262d3b`
-  in dark. Rail: `#383d4e` / `#171d29`.
+- The header and rail share one flat color: `#383d4e` / `#171d29`. The brand
+  cyan `#20b4d4` marks only the selected rail view. No gradients.
 - Spacing: 4, 8, 12, 16, 24, 32px. One-pixel borders, 6px radii, no decorative
   shadows. Hover transitions 120ms; respect reduced motion.
-- Export is the filled blue primary action. Import is neutral outlined; New API
-  and history controls are quiet. Apply source takes priority for an unfinished
+- Export is the filled blue primary action. Import is neutral outlined; New API,
+  Examples, theme, and history controls are quiet. Apply source takes priority for an unfinished
   source draft.
   HTTP methods use text labels and color. Status must never rely on color alone.
 
@@ -98,23 +98,40 @@ Keep the low-contrast type scale of an expert tool: 24px/600 content headings,
 20px/600 workspace headings, 16px inputs, and 14px helper text. Source Sans Pro
 and JetBrains Mono remain the only font families.
 
-Use a cool canvas behind bordered form panels. In dark mode, the canvas is
-`#121923`, panels `#1b2533`, secondary surfaces `#243246`, and inputs `#152030`.
+Editors sit directly on the surface color; do not wrap forms in panels or
+cards. In dark mode, the canvas is `#121923`, surfaces `#1b2533`, secondary
+surfaces `#243246`, and inputs `#152030`.
 Text is `#e9eff7`, muted text `#a8b7c9`, dividers `#33445a`, and control borders
 `#657b96`. The existing blue accent identifies the primary action and selection.
-Light mode uses `#f3f6fa` canvas, white panels/inputs, and `#f0f4f8` secondary
+Light mode uses `#f3f6fa` canvas, white surfaces/inputs, and `#f0f4f8` secondary
 surfaces. All values belong in the stylesheet token layer.
 
-Align form content to the left of the editor, capped at 960px. Use 24px inside
-panels and between field groups, 8px between labels and controls, and 32px at
-editor edges. Panels use the existing 6px radius and one-pixel borders. Join the
+Align form content to the left of the editor, capped at 960px. Use 24px between
+field groups, 8px between labels and controls, and 32px at editor edges. Join the
 Markdown toolbar and text area into one control. Keep toolbar buttons quiet,
 with visible hover and focus states. On narrow screens, reduce outer padding to
 16px and stack title/version fields. Preserve 44px interactive targets.
 
 Group document actions beside the brand and utilities at the right. Keep the
 navigation toggle above the left rail's workspace views. GitHub resources and
-feedback use the same header control dimensions; the footer clock stays secondary.
+feedback use the same header control dimensions. The status bar shows action
+feedback and the app version only.
+
+## Restraint and copy
+
+Every visual element must orient the user, show state, or rank actions. The top
+bar names the open API and its specification; the rail names the view, so pages
+do not repeat it in breadcrumbs or eyebrow labels. Sidebar entries are plain
+rows: a label and, where useful, a trailing neutral count. Do not add icons,
+pills, or cards for decoration.
+
+Write short, literal copy. Headings are nouns (Details, Security, Checks). Do
+not restate a heading in a sentence beneath it, repeat a button's label in a
+hint, or describe where data is stored or how the app is built. Keep hints that
+explain specification semantics the user would otherwise get wrong, such as
+security requirement OR/AND rules or AsyncAPI 2 publish/subscribe direction.
+Show status only when it is exceptional: check issues, unapplied source, failed
+saves. A healthy state needs no badge.
 
 ## Graph and document transfer
 

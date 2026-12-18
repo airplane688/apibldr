@@ -40,7 +40,7 @@ source must parse successfully before export; invalid drafts remain editable.
 
 Use **Graph** to explore paths/channels, operations, messages, payloads, reusable
 components, and local references. Select a connection to drill down; breadcrumbs
-and **API overview** navigate back. Earlier nodes remain connected on the canvas
+navigate back. Earlier nodes remain connected on the canvas
 as the next level animates into view. Returning to a level restores its filter,
 page, and pan position. Filter the current level, page through its connections,
 zoom, fit, or pan. Reduced-motion preferences disable transitions and smooth panning. The details panel opens the corresponding
@@ -80,7 +80,7 @@ Built-in code generation is no longer available. Export OpenAPI or AsyncAPI
 definitions as YAML or JSON for use with external tooling.
 
 Header controls provide repository, issues, releases, feedback, and fullscreen
-access. The footer displays local date/time. Feedback uses the configured Appzi
+access. Feedback uses the configured Appzi
 form; availability depends on that external service.
 
 ## Limits

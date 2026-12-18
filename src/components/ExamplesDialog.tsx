@@ -29,11 +29,10 @@ export default function ExamplesDialog({
           onClose();
         }}
       >
-        <h2 id="examples-title">Explore an example API</h2>
+        <h2 id="examples-title">Examples</h2>
         <p>
-          Loading an example replaces your current definition and any unapplied
-          source changes. Undo restores your previous work. Export first to keep
-          a separate copy.
+          Loading an example replaces the current API and any unapplied source
+          changes. Undo restores them.
         </p>
         <fieldset className="example-options">
           <legend>Choose an example</legend>
@@ -53,10 +52,6 @@ export default function ExamplesDialog({
             </label>
           ))}
         </fieldset>
-        <p className="muted small">
-          Examples are bundled with the app. Loading them does not connect to
-          the sample API servers or Kafka brokers.
-        </p>
         <div className="form-actions">
           <button type="button" autoFocus onClick={onClose}>
             Cancel

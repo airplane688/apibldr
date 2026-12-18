@@ -1,6 +1,6 @@
 import InferSchemaDialog from './InferSchemaDialog';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Code2, Copy, Layers, Plus, Search, Trash2, X } from 'lucide-react';
+import { Code2, Copy, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   isObject,
   parseApi,
@@ -79,10 +79,6 @@ function AdvancedDialog({
             <X size={18} />
           </button>
         </div>
-        <p className="muted">
-          Edit this component’s complete JSON definition. Other components stay
-          unchanged.
-        </p>
         <label className="component-field">
           <span>Component JSON</span>
           <textarea
@@ -142,7 +138,7 @@ function ComponentName({
         Rename
       </button>
       <small id="component-name-hint">
-        Renaming updates local references to this component.
+        Local references update when you rename.
       </small>
     </form>
   );
@@ -261,10 +257,7 @@ export default function ComponentWorkspace({
         />
       )}
       <div className="component-page-header">
-        <div>
-          <h2 className="content-title">{catalog.title}</h2>
-          <p className="lede">{catalog.description}</p>
-        </div>
+        <h2 className="content-title">{catalog.title}</h2>
         <button type="button" className="primary" onClick={() => add()}>
           <Plus size={17} />
           Add {catalog.singular}
@@ -298,7 +291,6 @@ export default function ComponentWorkspace({
                         setError('');
                       }}
                     >
-                      <Layers size={15} />
                       <span>{name}</span>
                     </button>
                   ))}
@@ -425,23 +417,12 @@ export default function ComponentWorkspace({
                     Remove {catalog.singular}
                   </button>
                 </div>
-                <p className="muted small">
-                  Changes save locally. Undo restores edits and removals.
-                </p>
               </div>
             </>
           ) : (
             <div className="component-empty">
-              <Layers size={32} />
-              <h3>No {catalog.title.toLowerCase()} defined</h3>
-              <p>
-                {catalog.description} Start with a quick add or create your
-                first {catalog.singular}.
-              </p>
-              <button type="button" onClick={() => add()}>
-                <Plus size={16} />
-                Create first {catalog.singular}
-              </button>
+              <h3>No {catalog.title.toLowerCase()} yet</h3>
+              <p>{catalog.description}</p>
             </div>
           )}
           {error && (
@@ -457,8 +438,7 @@ export default function ComponentWorkspace({
         </div>
         <aside className="component-help" aria-label="Component guidance">
           <section>
-            <h3>Quick add</h3>
-            <p>Start with a common definition, then customize it.</p>
+            <h3>Templates</h3>
             <div className="quick-add-options">
               {category === 'schemas' && (
                 <button onClick={() => setInferring(true)}>
@@ -476,10 +456,7 @@ export default function ComponentWorkspace({
               ))}
             </div>
           </section>
-          <section>
-            <h3>About {catalog.title.toLowerCase()}</h3>
-            <p>{catalog.usage}</p>
-          </section>
+          <p>{catalog.usage}</p>
         </aside>
       </div>
       {advanced && (

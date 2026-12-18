@@ -12,20 +12,10 @@ import {
   Check,
   ChevronRight,
   Code2,
-  Download,
-  FilePlus2,
-  FileText,
-  FolderOpen,
-  Globe,
-  Info,
-  KeyRound,
   Menu,
   Network,
-  BookOpen,
   Maximize2,
   PencilRuler,
-  Layers,
-  Tags,
   Plus,
   Redo2,
   Search,
@@ -67,7 +57,6 @@ import GeneralSettings, {
 } from './components/GeneralSettings';
 import SpecificationChecks from './components/SpecificationChecks';
 import HeaderLinks from './components/HeaderLinks';
-import FooterClock from './components/FooterClock';
 import ApiGraph from './components/ApiGraph';
 import type { GraphTarget } from './domain/graph';
 import ExamplesDialog from './components/ExamplesDialog';
@@ -401,28 +390,17 @@ export default function App() {
     if (!importing && value !== source)
       commit({ ...workspace, source: value, dirty: true });
   }
-  function newApi() {
-    if (
-      !window.confirm(
-        'Start a new API? Undo can restore the previous document within the last 30 edits in this tab.',
-      )
-    )
-      return;
+  function newApi(spec: string) {
     commit(
-      createWorkspace(
-        emptyDocument(
-          async
-            ? `asyncapi:${document.asyncapi}`
-            : `openapi:${document.openapi}`,
-        ),
-      ),
-      'New API created. Undo restores the previous document.',
+      createWorkspace(emptyDocument(spec)),
+      'New API created. Undo restores the previous one.',
     );
     setSelected(null);
     setAdding(false);
     setQuery('');
     setNavTab('general');
     setGeneralSection('details');
+    setComponentCategory('securitySchemes');
     setTouchedInfo({ title: false, version: false });
     setView('design');
   }
@@ -505,19 +483,13 @@ export default function App() {
       )}
       {choosingSpec && (
         <NewDocumentDialog
+          initialSpec={
+            async
+              ? `asyncapi:${document.asyncapi}`
+              : `openapi:${document.openapi}`
+          }
           onClose={() => setChoosingSpec(false)}
-          onCreate={(spec) => {
-            commit(
-              createWorkspace(emptyDocument(spec)),
-              'New definition created. Undo restores the previous document.',
-            );
-            setSelected(null);
-            setAdding(false);
-            setNavTab('general');
-            setGeneralSection('details');
-            setComponentCategory('securitySchemes');
-            setView('design');
-          }}
+          onCreate={newApi}
         />
       )}
       <a
@@ -543,21 +515,14 @@ export default function App() {
           className="brand-logo"
         />
         <div className="document-actions" aria-label="API workspace actions">
-          <button
-            className="new-api-button"
-            disabled={importing}
-            onClick={newApi}
-          >
-            <FilePlus2 size={16} /> New API
+          <button disabled={importing} onClick={() => setChoosingSpec(true)}>
+            New API
           </button>
           <button
             disabled={importing || !!recoveryError}
             onClick={() => setShowExamples(true)}
           >
-            <BookOpen size={16} /> Examples
-          </button>
-          <button disabled={importing} onClick={() => setChoosingSpec(true)}>
-            Change specification
+            Examples
           </button>
         </div>
         <div className="brand-actions">
@@ -662,25 +627,12 @@ export default function App() {
         <div className="application-main">
           <header className="topbar">
             <div className="page-heading">
-              <h1>
-                {view === 'design'
-                  ? 'API Designer'
-                  : view === 'source'
-                    ? 'API Source'
-                    : view === 'graph'
-                      ? 'API Graph'
-                      : 'API Validation'}
-              </h1>
+              <h1>{document.info.title || 'Untitled API'}</h1>
+              <span className="spec-label">{specLabel(document)}</span>
             </div>
             <div className="toolbar">
               <span className="save-status" role="status">
-                {saved && !recoveryError ? (
-                  <>
-                    <Check size={14} /> Saved locally
-                  </>
-                ) : (
-                  'Draft not saved'
-                )}
+                {saved && !recoveryError ? 'Saved' : 'Not saved'}
               </span>
               <button
                 className="icon-button"
@@ -831,96 +783,46 @@ export default function App() {
                 <div className="sidebar-content">
                   {navTab === 'general' && (
                     <>
-                      <button
-                        className={`detail-nav ${generalSection === 'details' && !operation && !adding ? 'selected' : ''}`}
-                        aria-current={
-                          generalSection === 'details' && !operation && !adding
-                            ? 'page'
-                            : undefined
-                        }
-                        aria-label="API Details"
-                        onClick={() => {
-                          setSelected(null);
-                          setGeneralSection('details');
-                          setAdding(false);
-                        }}
-                      >
-                        <Info size={20} />
-                        <span>
-                          <strong>API Details</strong>
-                          <small>Name, version, description</small>
-                        </span>
-                      </button>
-                      <button
-                        className={`detail-nav ${generalSection === 'security' ? 'selected' : ''}`}
-                        onClick={() => {
-                          setGeneralSection('security');
-                          setSelected(null);
-                          setAdding(false);
-                        }}
-                      >
-                        <KeyRound size={20} />
-                        <span>
-                          <strong>API Security</strong>
-                          <small>Apply authentication requirements</small>
-                        </span>
-                      </button>
-                      <button
-                        className={`detail-nav ${generalSection === 'documentation' ? 'selected' : ''}`}
-                        onClick={() => setGeneralSection('documentation')}
-                      >
-                        <FileText size={20} />
-                        <span>
-                          <strong>API Documentation</strong>
-                          <small>Contact, license, external docs</small>
-                        </span>
-                      </button>
-                      <button
-                        className={`section-nav ${generalSection === 'servers' ? 'selected' : ''}`}
-                        onClick={() => setGeneralSection('servers')}
-                      >
-                        <span className="section-count">{serverCount}</span>{' '}
-                        Servers <Globe size={15} />
-                      </button>
-                      {Array.isArray(document.servers) &&
-                        document.servers.map(
-                          (server, index) =>
-                            isObject(server) && (
-                              <button
-                                className="nav-item server-link"
-                                key={index}
-                                onClick={() => setGeneralSection('servers')}
-                              >
-                                <Globe size={15} />
-                                <code>
-                                  {text(server.url) || 'Unnamed server'}
-                                </code>
-                              </button>
-                            ),
-                        )}
-                      <button
-                        className={`section-nav ${generalSection === 'tags' ? 'selected' : ''}`}
-                        onClick={() => setGeneralSection('tags')}
-                      >
-                        <span className="section-count">{tagCount}</span> Tags{' '}
-                        <Tags size={15} />
-                      </button>
-                      <p className="sidebar-hint">
-                        {async
-                          ? 'Use Channels to describe message flows.'
-                          : 'Use Paths to add endpoints.'}{' '}
-                        Advanced fields are available in Source.
-                      </p>
+                      {(
+                        [
+                          ['details', 'Details', null],
+                          ['security', 'Security', null],
+                          ['documentation', 'Documentation', null],
+                          ['servers', 'Servers', serverCount],
+                          ['tags', 'Tags', tagCount],
+                        ] as const
+                      ).map(([section, label, count]) => {
+                        const current =
+                          generalSection === section &&
+                          (section !== 'details' || (!operation && !adding));
+                        return (
+                          <button
+                            key={section}
+                            className={`section-nav ${current ? 'selected' : ''}`}
+                            aria-current={current ? 'page' : undefined}
+                            onClick={() => {
+                              setGeneralSection(section);
+                              setSelected(null);
+                              setAdding(false);
+                            }}
+                          >
+                            {label}
+                            {count !== null && (
+                              <span className="section-count">{count}</span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </>
                   )}
                   {navTab === 'paths' && !async && (
                     <>
-                      <div className="section-nav section-title">
+                      <h2 className="sidebar-heading">
+                        Operations
                         <span className="section-count">
                           {operations.length}
-                        </span>{' '}
-                        Operations
-                      </div>
+                        </span>
+                      </h2>
                       <label className="search-field">
                         <Search size={15} />
                         <span className="sr-only">Find an operation</span>
@@ -954,10 +856,7 @@ export default function App() {
                         ))}
                       </nav>
                       {!operations.length && (
-                        <p className="sidebar-hint">
-                          No paths defined. Add an operation to start designing
-                          your API.
-                        </p>
+                        <p className="sidebar-hint">No operations yet.</p>
                       )}
                       {operations.length > 0 && !filtered.length && (
                         <div className="sidebar-hint">
@@ -981,12 +880,12 @@ export default function App() {
                   )}
                   {navTab === 'paths' && async && (
                     <>
-                      <div className="section-nav section-title">
+                      <h2 className="sidebar-heading">
+                        Channels
                         <span className="section-count">
                           {Object.keys(document.channels ?? {}).length}
-                        </span>{' '}
-                        Channels
-                      </div>
+                        </span>
+                      </h2>
                       <nav
                         className="operation-list"
                         aria-label="Channel navigation"
@@ -1001,18 +900,10 @@ export default function App() {
                           </button>
                         ))}
                       </nav>
-                      <p className="sidebar-hint">
-                        Channels describe topics and queues. Add operations and
-                        message definitions in the editor.
-                      </p>
                     </>
                   )}
                   {navTab === 'components' && (
                     <>
-                      <p className="sidebar-hint">
-                        Reusable definitions. Choose a category to add and edit
-                        components.
-                      </p>
                       {(async
                         ? asyncComponentCategories
                         : componentCategories
@@ -1028,13 +919,12 @@ export default function App() {
                             setAdding(false);
                           }}
                         >
+                          {componentCatalog[key].title}
                           <span className="section-count">
                             {isObject(components[key])
                               ? Object.keys(components[key]).length
                               : 0}
                           </span>
-                          {componentCatalog[key].title}
-                          <Layers size={15} />
                         </button>
                       ))}
                     </>
@@ -1047,49 +937,10 @@ export default function App() {
                     </p>
                   )}
                 </div>
-                <div className="sidebar-bottom">
-                  <FolderOpen size={16} />
-                  <div>
-                    <strong>{document.info.title || 'Untitled API'}</strong>
-                    <span>{specLabel(document)} · Browser workspace</span>
-                  </div>
-                </div>
               </aside>
             )}
 
             <div className="editor-area">
-              <div className="content-breadcrumb">
-                <span>
-                  {view === 'design'
-                    ? 'Design'
-                    : view === 'source'
-                      ? 'Code'
-                      : view === 'graph'
-                        ? 'Explore'
-                        : 'Validate'}
-                </span>
-                <span>/</span>
-                <strong>
-                  {view === 'source'
-                    ? 'Source'
-                    : view === 'graph'
-                      ? 'API graph'
-                      : view === 'validation'
-                        ? 'Document checks'
-                        : showingComponents
-                          ? componentCatalog[componentCategory].title
-                          : adding
-                            ? 'New operation'
-                            : operation
-                              ? operation.path
-                              : async && navTab === 'paths'
-                                ? 'Channels'
-                                : generalSection === 'details'
-                                  ? 'Information'
-                                  : generalSection[0].toUpperCase() +
-                                    generalSection.slice(1)}
-                </strong>
-              </div>
               {graphVisited && (
                 <div hidden={view !== 'graph'}>
                   <ApiGraph
@@ -1162,10 +1013,6 @@ export default function App() {
                   ) : adding ? (
                     <>
                       <h2 className="content-title">Add an operation</h2>
-                      <p className="lede">
-                        Start with the method and path. Describe the details
-                        next.
-                      </p>
                       <form onSubmit={createOperation} className="form-section">
                         <label>
                           HTTP method
@@ -1195,8 +1042,8 @@ export default function App() {
                           ))}
                         </datalist>
                         <p id="path-hint" className="muted small">
-                          Use braces for path parameters. Existing path-level
-                          definitions are preserved.
+                          Wrap path parameters in braces, for example{' '}
+                          <code>{'{id}'}</code>.
                         </p>
                         <div className="form-actions">
                           <button
@@ -1213,15 +1060,6 @@ export default function App() {
                     </>
                   ) : operation ? (
                     <>
-                      <PathSettings
-                        key={operation.path}
-                        document={document}
-                        path={operation.path}
-                        onChange={updateDocument}
-                        onRename={(path) =>
-                          setSelected(`${operation.method} ${path}`)
-                        }
-                      />
                       <OperationEditor
                         key={selected}
                         operation={operation}
@@ -1245,25 +1083,31 @@ export default function App() {
                           setSelected(null);
                         }}
                       />
+                      <PathSettings
+                        key={operation.path}
+                        document={document}
+                        path={operation.path}
+                        onChange={updateDocument}
+                        onRename={(path) =>
+                          setSelected(`${operation.method} ${path}`)
+                        }
+                      />
                     </>
                   ) : (
                     <>
-                      <div className="editor-intro">
-                        <h2 className="content-title">API details</h2>
-                        <p className="lede">
-                          Give your API a name and describe what it does.
-                        </p>
-                      </div>
+                      <h2 className="content-title">Details</h2>
                       <section className="metadata-form">
                         <div className="metadata-row">
                           <label>
-                            <span className="field-caption">API title</span>
+                            <span className="field-caption">Title</span>
                             <div>
                               <input
                                 aria-label="API title"
                                 required
                                 aria-invalid={titleError || undefined}
-                                aria-describedby="api-title-hint"
+                                aria-describedby={
+                                  titleError ? 'api-title-hint' : undefined
+                                }
                                 onBlur={() =>
                                   setTouchedInfo((current) => ({
                                     ...current,
@@ -1281,27 +1125,27 @@ export default function App() {
                                   })
                                 }
                               />
-                              <small
-                                id="api-title-hint"
-                                className={
-                                  titleError ? 'field-error' : undefined
-                                }
-                                role={titleError ? 'alert' : undefined}
-                              >
-                                {titleError
-                                  ? 'Enter an API title so people can identify this definition.'
-                                  : 'Required · A name people will recognize.'}
-                              </small>
+                              {titleError && (
+                                <small
+                                  id="api-title-hint"
+                                  className="field-error"
+                                  role="alert"
+                                >
+                                  Enter a title.
+                                </small>
+                              )}
                             </div>
                           </label>
                           <label>
-                            <span className="field-caption">API version</span>
+                            <span className="field-caption">Version</span>
                             <div>
                               <input
                                 aria-label="API version"
                                 required
                                 aria-invalid={versionError || undefined}
-                                aria-describedby="api-version-hint"
+                                aria-describedby={
+                                  versionError ? 'api-version-hint' : undefined
+                                }
                                 onBlur={() =>
                                   setTouchedInfo((current) => ({
                                     ...current,
@@ -1320,17 +1164,15 @@ export default function App() {
                                   })
                                 }
                               />
-                              <small
-                                id="api-version-hint"
-                                className={
-                                  versionError ? 'field-error' : undefined
-                                }
-                                role={versionError ? 'alert' : undefined}
-                              >
-                                {versionError
-                                  ? 'Enter an API version, for example 1.0.0.'
-                                  : 'Required · For example, 1.0.0.'}
-                              </small>
+                              {versionError && (
+                                <small
+                                  id="api-version-hint"
+                                  className="field-error"
+                                  role="alert"
+                                >
+                                  Enter a version, for example 1.0.0.
+                                </small>
+                              )}
                             </div>
                           </label>
                         </div>
@@ -1355,10 +1197,7 @@ export default function App() {
                                 })
                               }
                             />
-                            <small id="api-description-hint">
-                              Explain the purpose of your API. Markdown is
-                              supported.
-                            </small>
+                            <small id="api-description-hint">Markdown</small>
                           </div>
                         </div>
                         <details
@@ -1369,8 +1208,7 @@ export default function App() {
                           }
                         >
                           <summary>
-                            Additional details{' '}
-                            <span>Terms of service & logo</span>
+                            More details <span>Terms of service, logo</span>
                           </summary>
                           <div className="advanced-fields">
                             {async && (
@@ -1402,7 +1240,6 @@ export default function App() {
                               <div>
                                 <input
                                   aria-label="Terms of service"
-                                  aria-describedby="api-terms-hint"
                                   type="url"
                                   placeholder="https://example.com/terms"
                                   value={text(document.info.termsOfService)}
@@ -1416,9 +1253,6 @@ export default function App() {
                                     })
                                   }
                                 />
-                                <small id="api-terms-hint">
-                                  The Terms of Service for the API.
-                                </small>
                               </div>
                             </label>
                             <label>
@@ -1428,7 +1262,6 @@ export default function App() {
                               <div>
                                 <input
                                   aria-label="Logo URL"
-                                  aria-describedby="api-logo-hint"
                                   type="url"
                                   placeholder="https://example.com/logo.png"
                                   value={text(logo.url)}
@@ -1445,10 +1278,6 @@ export default function App() {
                                     })
                                   }
                                 />
-                                <small id="api-logo-hint">
-                                  Included in the exported definition. No
-                                  preview is loaded.
-                                </small>
                               </div>
                             </label>
                           </div>
@@ -1457,8 +1286,8 @@ export default function App() {
                       <section className="overview-next">
                         <span>
                           {operationCount
-                            ? `${operationCount} operation${operationCount === 1 ? '' : 's'} defined`
-                            : 'No operations defined yet'}
+                            ? `${operationCount} operation${operationCount === 1 ? '' : 's'}`
+                            : 'No operations yet'}
                         </span>
                         <button onClick={startOperation}>
                           <Plus size={16} /> Add operation
@@ -1467,18 +1296,18 @@ export default function App() {
                     </>
                   )}
                 </fieldset>
-                <button
-                  className={`validation-summary ${diagnostics.length ? 'has-issues' : ''}`}
-                  onClick={() => setView('validation')}
-                >
-                  <ShieldCheck size={17} />
-                  <span>
-                    {diagnostics.length
-                      ? `${diagnostics.length} basic check issue${diagnostics.length === 1 ? '' : 's'}`
-                      : 'No basic check issues found'}
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
+                {diagnostics.length > 0 && (
+                  <button
+                    className="validation-summary has-issues"
+                    onClick={() => setView('validation')}
+                  >
+                    <span>
+                      {diagnostics.length} issue
+                      {diagnostics.length === 1 ? '' : 's'} found
+                    </span>
+                    <ChevronRight size={15} />
+                  </button>
+                )}
               </main>
 
               <section
@@ -1487,10 +1316,7 @@ export default function App() {
                 className="checks validation-page"
                 hidden={view !== 'validation'}
               >
-                <h2 className="content-title">Document checks</h2>
-                <p className="lede">
-                  Review your API contract before exporting.
-                </p>
+                <h2 className="content-title">Checks</h2>
                 {dirty && (
                   <div className="inline-notice">
                     Results reflect the last applied source.{' '}
@@ -1503,10 +1329,8 @@ export default function App() {
                   </div>
                 )}
                 <p className="validation-scope">
-                  Checks titles, versions, required path parameters, response
-                  descriptions, status codes, and duplicate operation IDs. Run
-                  specification validation below for structural checks and local
-                  references.
+                  Titles, versions, path parameters, response descriptions,
+                  status codes, and duplicate operation IDs.
                 </p>
                 {diagnostics.length ? (
                   <ul>
@@ -1519,13 +1343,10 @@ export default function App() {
                   </ul>
                 ) : (
                   <p className="check-success">
-                    <Check size={20} /> No issues found by these checks.
+                    <Check size={18} /> No issues
                   </p>
                 )}
                 <SpecificationChecks document={document} />
-                <button onClick={() => setView('design')}>
-                  Back to Designer
-                </button>
               </section>
 
               <section
@@ -1536,9 +1357,18 @@ export default function App() {
                 aria-label="Source editor"
               >
                 <div className="source-toolbar">
-                  <span>
-                    <Code2 size={16} /> {document.info.title || 'Untitled API'}
-                  </span>
+                  <div className="format-toggle" aria-label="Source format">
+                    {(['yaml', 'json'] as Format[]).map((item) => (
+                      <button
+                        key={item}
+                        disabled={importing}
+                        aria-pressed={format === item}
+                        onClick={() => changeFormat(item)}
+                      >
+                        {item.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     disabled={importing}
                     onClick={() => {
@@ -1557,29 +1387,21 @@ export default function App() {
                       }
                     }}
                   >
-                    Format source
+                    Format
                   </button>
-                  <div className="format-toggle" aria-label="Source format">
-                    {(['yaml', 'json'] as Format[]).map((item) => (
-                      <button
-                        key={item}
-                        disabled={importing}
-                        aria-pressed={format === item}
-                        onClick={() => changeFormat(item)}
-                      >
-                        {item.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="source-description">
-                  {dirty
-                    ? 'Unapplied changes · draft source'
-                    : 'Your API contract · editable source'}
                   <span className="completion-hint">
-                    Autocomplete: Ctrl+Space · ↑↓ to choose · Enter to insert ·
-                    Esc to dismiss
+                    Ctrl+Space for suggestions
                   </span>
+                  {dirty && (
+                    <span className="source-draft">Unapplied changes</span>
+                  )}
+                  <button
+                    className={dirty ? 'primary' : ''}
+                    disabled={!dirty || importing}
+                    onClick={applySource}
+                  >
+                    Apply source
+                  </button>
                 </div>
                 <div className="code-container">
                   <EditorBoundary
@@ -1604,33 +1426,14 @@ export default function App() {
                     </Suspense>
                   </EditorBoundary>
                 </div>
-                <div className="source-actions">
-                  <span className="muted small">
-                    {dirty
-                      ? 'Apply to update the visual editor.'
-                      : 'Visual edits update this source.'}
-                  </span>
-                  <button
-                    className={dirty ? 'primary' : ''}
-                    disabled={!dirty || importing}
-                    onClick={applySource}
-                  >
-                    <Check size={15} /> Apply source
-                  </button>
-                </div>
               </section>
             </div>
           </div>
           <footer className="statusbar">
-            <span>
-              © {new Date().getFullYear()} ApiBldr v{version}
-              <span className="muted"> · {specLabel(document)}</span>
-            </span>
             <span className="status-message" role="status">
-              {notice ||
-                'Ready to design. Your documents stay in this browser.'}
+              {notice}
             </span>
-            <FooterClock />
+            <span className="app-version">v{version}</span>
           </footer>
         </div>
       </div>

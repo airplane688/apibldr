@@ -180,26 +180,24 @@ describe('editor workflows', () => {
     expect(title).not.toHaveAttribute('aria-invalid', 'true');
     await user.tab();
     expect(title).toHaveAttribute('aria-invalid', 'true');
-    expect(title).toHaveAccessibleDescription(
-      'Enter an API title so people can identify this definition.',
+    expect(title).toHaveAccessibleDescription('Enter a title.');
+    expect(screen.getByRole('button', { name: /1 issue found/ })).toHaveClass(
+      'has-issues',
     );
-    expect(
-      screen.getByRole('button', { name: /1 basic check issue/ }),
-    ).toHaveClass('has-issues');
     await user.type(title, 'Orders API');
     expect(title).not.toHaveAttribute('aria-invalid', 'true');
     const version = screen.getByLabelText('API version');
     await user.clear(version);
     await user.tab();
     expect(version).toHaveAccessibleDescription(
-      'Enter an API version, for example 1.0.0.',
+      'Enter a version, for example 1.0.0.',
     );
   });
   it('keeps optional metadata accessible and returns General to the details form', async () => {
     const user = userEvent.setup();
     render(<App />);
     expect(screen.getByLabelText('Terms of service')).not.toBeVisible();
-    await user.click(screen.getByText('Additional details'));
+    await user.click(screen.getByText('More details'));
     await user.type(
       screen.getByLabelText('Terms of service'),
       'https://example.com/terms',
@@ -207,7 +205,7 @@ describe('editor workflows', () => {
     await addTestOperation(user);
     await user.click(screen.getByRole('button', { name: 'General' }));
     expect(
-      screen.getByRole('heading', { name: 'API details' }),
+      screen.getByRole('heading', { name: 'Details' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Terms of service')).toBeVisible();
     expect(screen.getByLabelText('Terms of service')).toHaveValue(
@@ -222,7 +220,7 @@ describe('editor workflows', () => {
     expect(screen.getByLabelText('Component name')).toHaveValue('BearerAuth');
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(
-      screen.getByRole('heading', { name: 'No security schemes defined' }),
+      screen.getByRole('heading', { name: 'No security schemes yet' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Redo' }));
     expect(screen.getByLabelText('Bearer format (optional)')).toHaveValue(
@@ -327,13 +325,11 @@ describe('editor workflows', () => {
       screen.getByRole('heading', { name: 'Schemas' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'API Designer' }),
+      screen.getByRole('heading', { level: 1, name: 'Untitled API' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Validation' }));
-    expect(
-      screen.getByRole('heading', { name: 'Document checks' }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back to Designer' }));
+    expect(screen.getByRole('heading', { name: 'Checks' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Designer' }));
     await user.click(screen.getByRole('button', { name: 'Hide navigation' }));
     expect(
       screen.queryByRole('complementary', { name: 'API navigation' }),
@@ -392,18 +388,24 @@ describe('editor workflows', () => {
     await user.click(screen.getByRole('button', { name: 'Dismiss error' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
-  it('creates a fresh API only after confirmation and supports redo', async () => {
+  it('creates a fresh API from the chosen specification and supports undo', async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<App />);
     fireEvent.change(screen.getByLabelText('API title'), {
       target: { value: 'Keep me' },
     });
     await user.click(screen.getByRole('button', { name: 'New API' }));
+    expect(screen.getByLabelText('Specification')).toHaveValue('openapi:3.1.0');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByLabelText('API title')).toHaveValue('Keep me');
-    confirm.mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'New API' }));
+    await user.selectOptions(
+      screen.getByLabelText('Specification'),
+      'openapi:3.0.3',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create' }));
     expect(screen.getByLabelText('API title')).toHaveValue('Untitled API');
+    expect(screen.getByText('OpenAPI 3.0.3')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByLabelText('API title')).toHaveValue('Keep me');
     await user.click(screen.getByRole('button', { name: 'Redo' }));
