@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { inferSchema } from '../domain/infer-schema';
 import { isObject, type JsonObject } from '../domain/document';
+import { Actions, Disclosure, Field, FieldError, Hint } from './form';
+import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
+
+const preview =
+  'max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-[13px]';
+
 export default function SchemaExampleMerge({
   value,
   patch,
@@ -8,32 +15,35 @@ export default function SchemaExampleMerge({
   value: JsonObject;
   patch: (value: JsonObject) => void;
 }) {
+  const id = useId();
   const [source, setSource] = useState('');
   const [proposal, setProposal] = useState<JsonObject | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   return (
-    <details className="advanced-details">
-      <summary>Infer properties from JSON</summary>
-      <div className="advanced-fields">
-        <p className="muted">
-          Compare inferred properties with the current model before applying.
-          Existing properties absent from the example are preserved.
-        </p>
-        <label>
-          Object example
-          <textarea
-            rows={5}
-            className="mono"
-            value={source}
-            onChange={(e) => {
-              setSource(e.target.value);
-              setProposal(null);
-              setNotice('');
-            }}
-          />
-        </label>
-        <button
+    <Disclosure summary="Infer properties from JSON">
+      <Hint>
+        Compare inferred properties with the current model before applying.
+        Existing properties absent from the example are preserved.
+      </Hint>
+      <Field label="Object example" htmlFor={id}>
+        <Textarea
+          id={id}
+          rows={5}
+          spellCheck={false}
+          className="font-mono text-[13px]"
+          value={source}
+          onChange={(e) => {
+            setSource(e.target.value);
+            setProposal(null);
+            setNotice('');
+          }}
+        />
+      </Field>
+      <div>
+        <Button
+          type="button"
+          variant="outline"
           onClick={() => {
             try {
               const example: unknown = JSON.parse(source);
@@ -71,48 +81,52 @@ export default function SchemaExampleMerge({
           }}
         >
           Compare properties
-        </button>
-        {proposal && (
-          <>
-            <div className="schema-comparison">
-              <div>
-                <h4>Current properties</h4>
-                <pre className="component-preview">
-                  {JSON.stringify(value.properties ?? {}, null, 2)}
-                </pre>
-              </div>
-              <div>
-                <h4>Proposed properties</h4>
-                <pre className="component-preview">
-                  {JSON.stringify(proposal, null, 2)}
-                </pre>
-              </div>
-            </div>
-            <div className="form-actions">
-              <button onClick={() => setProposal(null)}>
-                Cancel inference
-              </button>
-              <button
-                onClick={() => {
-                  patch({ properties: proposal });
-                  setProposal(null);
-                  setNotice(
-                    'Properties updated. Undo restores the previous model.',
-                  );
-                }}
-              >
-                Apply inferred properties
-              </button>
-            </div>
-          </>
-        )}
-        {error && (
-          <p className="error-text" role="alert">
-            {error}
-          </p>
-        )}
-        {notice && <p role="status">{notice}</p>}
+        </Button>
       </div>
-    </details>
+      {proposal && (
+        <>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <h4 className="text-[13px] font-medium">Current properties</h4>
+              <pre className={preview}>
+                {JSON.stringify(value.properties ?? {}, null, 2)}
+              </pre>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <h4 className="text-[13px] font-medium">Proposed properties</h4>
+              <pre className={preview}>{JSON.stringify(proposal, null, 2)}</pre>
+            </div>
+          </div>
+          <Actions>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setProposal(null)}
+            >
+              Cancel inference
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                patch({ properties: proposal });
+                setProposal(null);
+                setNotice(
+                  'Properties updated. Undo restores the previous model.',
+                );
+              }}
+            >
+              Apply inferred properties
+            </Button>
+          </Actions>
+        </>
+      )}
+      {error && <FieldError role="alert">{error}</FieldError>}
+      {notice && (
+        <p role="status" className="text-[13px] text-muted-foreground">
+          {notice}
+        </p>
+      )}
+    </Disclosure>
   );
 }

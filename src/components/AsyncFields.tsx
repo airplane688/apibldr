@@ -13,6 +13,7 @@ import ComponentFields, {
   OAuthFields,
 } from './ComponentFields';
 import JsonField from './JsonField';
+import { Disclosure, Section } from './form';
 export default function AsyncFields({
   category,
   value,
@@ -37,7 +38,7 @@ export default function AsyncFields({
     );
   if (category === 'schemas')
     return (
-      <>
+      <div className="flex flex-col gap-6">
         <ComponentFields
           category={category}
           value={value}
@@ -50,11 +51,11 @@ export default function AsyncFields({
           onChange={(v) => patch(v as JsonObject)}
           hint="Configure constraints, nested schemas, examples, allOf, anyOf or oneOf."
         />
-      </>
+      </div>
     );
   if (category === 'securitySchemes')
     return (
-      <>
+      <div className="flex flex-col gap-6">
         <Choice
           label="Authentication type"
           value={value.type}
@@ -134,7 +135,7 @@ export default function AsyncFields({
             onChange={(description) => patch({ description })}
           />
         )}
-      </>
+      </div>
     );
   if (category.endsWith('Bindings'))
     return (
@@ -146,7 +147,7 @@ export default function AsyncFields({
     );
   const isMessage = category === 'messages' || category === 'messageTraits';
   return (
-    <div className="component-fields">
+    <div className="flex flex-col gap-6">
       <TextField
         label="Description"
         value={value.description}
@@ -208,14 +209,13 @@ export default function AsyncFields({
             kind="array"
             onChange={(tags) => patch({ tags })}
           />
-          <details className="advanced-details">
-            <summary>Bindings</summary>
+          <Disclosure summary="Bindings">
             <BindingFields
               scope={isMessage ? 'message' : 'operation'}
               value={isObject(value.bindings) ? value.bindings : {}}
               onChange={(bindings) => patch({ bindings })}
             />
-          </details>
+          </Disclosure>
         </>
       )}
       {isMessage && (
@@ -242,8 +242,7 @@ export default function AsyncFields({
             onChange={(contentType) => patch({ contentType })}
           />
           {category === 'messages' && (
-            <section className="component-subsection">
-              <h3>Payload</h3>
+            <Section title="Payload">
               <SchemaChoice
                 label="Payload type"
                 schema={value.payload}
@@ -274,7 +273,7 @@ export default function AsyncFields({
                   onChange={(schemaFormat) => patch({ schemaFormat })}
                 />
               )}
-            </section>
+            </Section>
           )}
           <JsonField
             label="Headers schema"

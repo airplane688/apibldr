@@ -1,5 +1,5 @@
 import OperationExtras from './OperationExtras';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   isObject,
@@ -9,6 +9,10 @@ import {
   type Operation,
 } from '../domain/document';
 import { responseStatuses } from '../domain/suggestions';
+import { Field, FieldError, FieldGrid, Hint, Method, Section } from './form';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 
 export default function OperationEditor({
   operation,
@@ -25,6 +29,7 @@ export default function OperationEditor({
   suggestedId?: string;
   onOpenSource: () => void;
 }) {
+  const id = useId();
   const [responseError, setResponseError] = useState('');
   const [responseStatus, setResponseStatus] = useState('');
   const [responseDescription, setResponseDescription] = useState('');
@@ -52,107 +57,123 @@ export default function OperationEditor({
     setResponseStatus('');
     setResponseDescription('');
   }
+  const codes = Object.keys(responses).filter((key) => !key.startsWith('x-'));
   return (
     <>
-      <h2 className="operation-title">
-        <span className={`method ${operation.method}`}>{operation.method}</span>{' '}
-        <code>{operation.path}</code>
+      <h2 className="flex items-baseline gap-3 text-lg font-semibold tracking-tight">
+        <Method method={operation.method} className="w-auto text-sm" />{' '}
+        <code className="min-w-0 font-mono break-all">{operation.path}</code>
       </h2>
-      <section className="form-section operation-details">
-        <h2>Details</h2>
-        <div className="operation-fields">
-          <label>
-            Summary <span>(optional)</span>
-            <input
+      <Section title="Details">
+        <FieldGrid>
+          <Field label="Summary" htmlFor={`${id}-summary`} optional>
+            <Input
+              id={`${id}-summary`}
               value={text(operation.value.summary)}
               placeholder="A short description of this operation"
               onChange={(e) => onPatch({ summary: e.target.value })}
             />
-          </label>
-          <label>
-            Operation ID <span>(optional)</span>
-            <input
-              className="mono"
+          </Field>
+          <Field label="Operation ID" htmlFor={`${id}-operation-id`} optional>
+            <Input
+              id={`${id}-operation-id`}
+              className="font-mono"
               list="operation-id-suggestions"
               autoComplete="off"
               value={text(operation.value.operationId)}
               placeholder="listResources"
               onChange={(e) => onPatch({ operationId: e.target.value })}
             />
-          </label>
+          </Field>
           <datalist id="operation-id-suggestions">
             {suggestedId && <option value={suggestedId} />}
           </datalist>
-          <label>
-            Description <span>(optional)</span>
-            <textarea
+          <Field
+            label="Description"
+            htmlFor={`${id}-description`}
+            optional
+            className="md:col-span-2"
+          >
+            <Textarea
+              id={`${id}-description`}
               rows={3}
               value={text(operation.value.description)}
               placeholder="Explain the behavior, constraints, and expected use."
               onChange={(e) => onPatch({ description: e.target.value })}
             />
-          </label>
-        </div>
-      </section>
-      <section className="form-section">
-        <h2>
-          Responses{' '}
-          <span className="count">
-            {
-              Object.keys(responses).filter((key) => !key.startsWith('x-'))
-                .length
-            }
-          </span>
-        </h2>
-        {!Object.keys(responses).some((key) => !key.startsWith('x-')) && (
-          <p className="muted response-empty">No responses yet.</p>
+          </Field>
+        </FieldGrid>
+      </Section>
+      <Section title="Responses" meta={codes.length}>
+        {!codes.length && <Hint>No responses yet.</Hint>}
+        {codes.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {codes.map((code) => {
+              const response = responses[code];
+              return (
+                <div className="flex items-center gap-2" key={code}>
+                  <code className="w-20 shrink-0 font-mono text-sm">
+                    {code}
+                  </code>
+                  {isObject(response) && !response.$ref ? (
+                    <label className="min-w-0 flex-1">
+                      <span className="sr-only">
+                        Response {code} description
+                      </span>
+                      <Input
+                        value={text(response.description)}
+                        onChange={(e) =>
+                          onPatch({
+                            responses: {
+                              ...responses,
+                              [code]: {
+                                ...response,
+                                description: e.target.value,
+                              },
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  ) : (
+                    <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                      {isObject(response) && response.$ref
+                        ? `Reference: ${text(response.$ref)}`
+                        : 'Edit this response in source.'}
+                    </p>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Remove response ${code}`}
+                    title="Remove response (Undo available)"
+                    onClick={() => {
+                      const next = { ...responses };
+                      delete next[code];
+                      onPatch({ responses: next });
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
         )}
-        {Object.entries(responses)
-          .filter(([key]) => !key.startsWith('x-'))
-          .map(([code, response]) => (
-            <div className="response-row" key={code}>
-              <code className="status-code">{code}</code>
-              {isObject(response) && !response.$ref ? (
-                <label className="grow">
-                  <span className="sr-only">Response {code} description</span>
-                  <input
-                    value={text(response.description)}
-                    onChange={(e) =>
-                      onPatch({
-                        responses: {
-                          ...responses,
-                          [code]: { ...response, description: e.target.value },
-                        },
-                      })
-                    }
-                  />
-                </label>
-              ) : (
-                <p className="muted grow">
-                  {isObject(response) && response.$ref
-                    ? `Reference: ${text(response.$ref)}`
-                    : 'Edit this response in source.'}
-                </p>
-              )}
-              <button
-                className="icon-button danger"
-                aria-label={`Remove response ${code}`}
-                title="Remove response (Undo available)"
-                onClick={() => {
-                  const next = { ...responses };
-                  delete next[code];
-                  onPatch({ responses: next });
-                }}
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
-          ))}
-        <form className="response-form" onSubmit={addResponse}>
-          <label>
-            Status
-            <input
+        <form
+          className="flex flex-wrap items-end gap-2 sm:flex-nowrap"
+          onSubmit={addResponse}
+        >
+          <Field
+            label="Status"
+            htmlFor={`${id}-status`}
+            className="w-20 shrink-0"
+          >
+            <Input
+              id={`${id}-status`}
               name="status"
+              className="font-mono"
               list="response-status-suggestions"
               autoComplete="off"
               value={responseStatus}
@@ -165,7 +186,7 @@ export default function OperationEditor({
               required
               aria-describedby={responseError ? 'response-error' : undefined}
             />
-          </label>
+          </Field>
           <datalist id="response-status-suggestions">
             {Object.entries(responseStatuses)
               .filter(([code]) => !Object.hasOwn(responses, code))
@@ -175,9 +196,13 @@ export default function OperationEditor({
                 </option>
               ))}
           </datalist>
-          <label className="grow">
-            Description
-            <input
+          <Field
+            label="Description"
+            htmlFor={`${id}-response-description`}
+            className="min-w-0 flex-1"
+          >
+            <Input
+              id={`${id}-response-description`}
               name="description"
               list="response-description-suggestions"
               autoComplete="off"
@@ -186,26 +211,28 @@ export default function OperationEditor({
               placeholder="Resource created"
               required
             />
-          </label>
+          </Field>
           <datalist id="response-description-suggestions">
             {responseStatuses[responseStatus.trim()] && (
               <option value={responseStatuses[responseStatus.trim()]} />
             )}
           </datalist>
-          <button
+          <Button
             type="submit"
-            className="icon-button"
+            variant="outline"
+            size="icon"
             aria-label="Add response"
+            title="Add response"
           >
-            <Plus size={18} />
-          </button>
+            <Plus />
+          </Button>
         </form>
         {responseError && (
-          <p role="alert" id="response-error" className="error-text">
+          <FieldError role="alert" id="response-error">
             {responseError}
-          </p>
+          </FieldError>
         )}
-      </section>
+      </Section>
       <OperationExtras
         value={operation.value}
         document={
@@ -213,10 +240,14 @@ export default function OperationEditor({
         }
         patch={onPatch}
       />
-      <div className="form-section">
-        <button className="text-button danger" onClick={onDelete}>
-          <Trash2 size={15} /> Remove operation
-        </button>
+      <div className="border-t pt-6">
+        <Button
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={onDelete}
+        >
+          <Trash2 /> Remove operation
+        </Button>
       </div>
     </>
   );

@@ -1,4 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { Field } from './form';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
+import {
+  NativeSelect,
+  NativeSelectOptGroup,
+  NativeSelectOption,
+} from './ui/native-select';
 
 const specifications = [
   {
@@ -42,53 +57,49 @@ export default function NewDocumentDialog({
   onClose: () => void;
   onCreate: (spec: string) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [spec, setSpec] = useState(() => closestSpecification(initialSpec));
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    node.querySelector<HTMLButtonElement>('button')?.focus();
-    return () => node.close();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      className="component-dialog"
-      onCancel={onClose}
-      aria-labelledby="new-document-heading"
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onCreate(spec);
-          onClose();
-        }}
-      >
-        <h2 id="new-document-heading">New API</h2>
-        <p>This replaces the current API. Undo restores it.</p>
-        <label>
-          Specification
-          <select value={spec} onChange={(e) => setSpec(e.target.value)}>
-            {specifications.map((group) => (
-              <optgroup key={group.label} label={group.label}>
-                {group.options.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <div className="form-actions">
-          <button type="button" autoFocus onClick={onClose}>
-            Cancel
-          </button>
-          <button className="primary" type="submit">
-            Create
-          </button>
-        </div>
-      </form>
-    </dialog>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent showCloseButton={false}>
+        <form
+          className="flex flex-col gap-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onCreate(spec);
+            onClose();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>New API</DialogTitle>
+            <DialogDescription>
+              This replaces the current API. Undo restores it.
+            </DialogDescription>
+          </DialogHeader>
+          <Field label="Specification" htmlFor="new-api-specification">
+            <NativeSelect
+              id="new-api-specification"
+              value={spec}
+              onChange={(e) => setSpec(e.target.value)}
+            >
+              {specifications.map((group) => (
+                <NativeSelectOptGroup key={group.label} label={group.label}>
+                  {group.options.map(([value, label]) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              ))}
+            </NativeSelect>
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" autoFocus onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit">Create</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

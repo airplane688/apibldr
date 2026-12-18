@@ -1,5 +1,5 @@
 import InferSchemaDialog from './InferSchemaDialog';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Code2, Copy, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   isObject,
@@ -19,6 +19,19 @@ import {
 } from '../domain/components';
 import ComponentFields from './ComponentFields';
 import AsyncFields from './AsyncFields';
+import { FieldError, Hint, Notice, PageTitle } from './form';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Textarea } from './ui/textarea';
 
 function AdvancedDialog({
   value,
@@ -33,14 +46,9 @@ function AdvancedDialog({
   onClose: () => void;
   onApply: (value: unknown) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
   const [source, setSource] = useState(JSON.stringify(value, null, 2));
   const [error, setError] = useState('');
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
   function apply(event: FormEvent) {
     event.preventDefault();
     try {
@@ -61,51 +69,57 @@ function AdvancedDialog({
     }
   }
   return (
-    <dialog
-      ref={dialog}
-      className="component-dialog"
-      onCancel={onClose}
-      aria-labelledby="advanced-component-title"
-    >
-      <form onSubmit={apply}>
-        <div className="component-dialog-header">
-          <h2 id="advanced-component-title">Edit {name}</h2>
-          <button
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl"
+        showCloseButton={false}
+      >
+        <form onSubmit={apply} className="flex flex-col gap-4">
+          <Button
             type="button"
-            className="icon-button"
+            variant="ghost"
+            size="icon-sm"
+            className="absolute top-3 right-3 text-muted-foreground"
             aria-label="Close component editor"
             onClick={onClose}
           >
-            <X size={18} />
-          </button>
-        </div>
-        <label className="component-field">
-          <span>Component JSON</span>
-          <textarea
-            autoFocus
-            spellCheck={false}
-            rows={16}
-            value={source}
-            onChange={(event) => setSource(event.target.value)}
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={error ? 'component-json-error' : undefined}
-          />
-        </label>
-        {error && (
-          <p id="component-json-error" className="error-text" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="form-actions">
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="primary">
-            Apply component
-          </button>
-        </div>
-      </form>
-    </dialog>
+            <X />
+          </Button>
+          <DialogHeader>
+            <DialogTitle>Edit {name}</DialogTitle>
+            <DialogDescription>
+              Changes apply to this definition only. Undo restores the previous
+              version.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-source`}>Component JSON</Label>
+            <Textarea
+              id={`${id}-source`}
+              autoFocus
+              spellCheck={false}
+              rows={16}
+              className="font-mono text-[13px]"
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+              aria-invalid={Boolean(error) || undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+            />
+            {error && (
+              <FieldError id={`${id}-error`} role="alert">
+                {error}
+              </FieldError>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit">Apply component</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 function ComponentName({
@@ -115,31 +129,32 @@ function ComponentName({
   name: string;
   onRename: (name: string) => void;
 }) {
+  const id = useId();
   const [draft, setDraft] = useState(name);
   return (
     <form
-      className="component-name-form"
+      className="flex flex-col gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         onRename(draft.trim());
       }}
     >
-      <label>
-        Component name
-        <input
+      <Label htmlFor={id}>Component name</Label>
+      <div className="flex gap-2">
+        <Input
+          id={id}
+          className="font-mono"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           required
           pattern="[a-zA-Z0-9._-]+"
-          aria-describedby="component-name-hint"
+          aria-describedby={`${id}-hint`}
         />
-      </label>
-      <button type="submit" disabled={draft === name}>
-        Rename
-      </button>
-      <small id="component-name-hint">
-        Local references update when you rename.
-      </small>
+        <Button type="submit" variant="outline" disabled={draft === name}>
+          Rename
+        </Button>
+      </div>
+      <Hint id={`${id}-hint`}>Local references update when you rename.</Hint>
     </form>
   );
 }
@@ -236,7 +251,7 @@ export default function ComponentWorkspace({
     }
   }
   return (
-    <div className="component-workspace">
+    <div className="flex flex-col gap-6">
       {inferring && (
         <InferSchemaDialog
           openapi30={document.openapi?.startsWith('3.0') === true}
@@ -256,80 +271,92 @@ export default function ComponentWorkspace({
           }}
         />
       )}
-      <div className="component-page-header">
-        <h2 className="content-title">{catalog.title}</h2>
-        <button type="button" className="primary" onClick={() => add()}>
-          <Plus size={17} />
+      <div className="flex items-center justify-between gap-4">
+        <PageTitle>{catalog.title}</PageTitle>
+        <Button type="button" onClick={() => add()}>
+          <Plus />
           Add {catalog.singular}
-        </button>
+        </Button>
       </div>
-      <div className="component-layout">
-        <div className="component-main">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="flex min-w-0 flex-col gap-6">
           {names.length ? (
             <>
-              <div className="component-picker">
-                <label className="search-field">
-                  <Search size={16} />
-                  <span className="sr-only">Find a component</span>
-                  <input
+              <div className="flex flex-col gap-3">
+                <div className="relative max-w-xs">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    aria-label="Find a component"
+                    className="pl-8"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={`Find ${catalog.title.toLowerCase()}…`}
                   />
-                </label>
+                </div>
                 <nav
-                  className="component-list"
+                  className="flex flex-wrap gap-1.5"
                   aria-label={`${catalog.title} definitions`}
                 >
                   {filtered.map((name) => (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       key={name}
+                      className="font-mono text-[13px] aria-[current=page]:border-primary aria-[current=page]:bg-primary/5 aria-[current=page]:text-primary"
                       aria-current={name === active ? 'page' : undefined}
                       onClick={() => {
                         setSelected(name);
                         setError('');
                       }}
                     >
-                      <span>{name}</span>
-                    </button>
+                      {name}
+                    </Button>
                   ))}
                 </nav>
                 {!filtered.length && (
-                  <p className="muted">
+                  <p className="text-sm text-muted-foreground">
                     No matching definitions.{' '}
-                    <button
-                      className="text-button"
+                    <Button
                       type="button"
+                      variant="link"
+                      className="h-auto p-0"
                       onClick={() => setQuery('')}
                     >
                       Clear component search
-                    </button>
+                    </Button>
                   </p>
                 )}
               </div>
-              <div className="component-definition" key={active}>
-                <ComponentName
-                  name={active}
-                  onRename={(name) => {
-                    try {
-                      save(
-                        renameComponent(document, category, active, name),
-                        `Renamed ${active} to ${name}. Local references updated.`,
-                      );
-                      setSelected(name);
-                    } catch (cause) {
-                      setError(
-                        cause instanceof Error
-                          ? cause.message
-                          : 'Could not rename this definition. Try another name.',
-                      );
-                    }
-                  }}
-                />
-                <div className="reference-preview">
-                  <span>Reference</span>
-                  <code>{componentRef(category, active)}</code>
+              <div className="flex flex-col gap-6 border-t pt-6" key={active}>
+                <div className="flex flex-col gap-2">
+                  <ComponentName
+                    name={active}
+                    onRename={(name) => {
+                      try {
+                        save(
+                          renameComponent(document, category, active, name),
+                          `Renamed ${active} to ${name}. Local references updated.`,
+                        );
+                        setSelected(name);
+                      } catch (cause) {
+                        setError(
+                          cause instanceof Error
+                            ? cause.message
+                            : 'Could not rename this definition. Try another name.',
+                        );
+                      }
+                    }}
+                  />
+                  <p className="flex min-w-0 items-baseline gap-2 text-[13px] text-muted-foreground">
+                    Reference
+                    <code className="truncate font-mono text-foreground">
+                      {componentRef(category, active)}
+                    </code>
+                  </p>
                 </div>
                 {isObject(value) ? (
                   document.asyncapi ? (
@@ -349,21 +376,28 @@ export default function ComponentWorkspace({
                     />
                   )
                 ) : (
-                  <p className="inline-notice">
+                  <Notice>
                     This definition uses{' '}
                     {typeof value === 'boolean'
                       ? 'a boolean schema'
                       : 'a shape without visual controls'}
                     . Edit it using Advanced JSON.
-                  </p>
+                  </Notice>
                 )}
-                <div className="component-actions">
-                  <button type="button" onClick={() => setAdvanced(true)}>
-                    <Code2 size={16} />
-                    Advanced JSON
-                  </button>
-                  <button
+                <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAdvanced(true)}
+                  >
+                    <Code2 />
+                    Advanced JSON
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       const name = uniqueComponentName(
                         document,
@@ -391,12 +425,14 @@ export default function ComponentWorkspace({
                       }
                     }}
                   >
-                    <Copy size={16} />
+                    <Copy />
                     Duplicate
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="text-button danger"
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto text-destructive hover:text-destructive"
                     onClick={() => {
                       try {
                         save(
@@ -413,50 +449,69 @@ export default function ComponentWorkspace({
                       }
                     }}
                   >
-                    <Trash2 size={16} />
+                    <Trash2 />
                     Remove {catalog.singular}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </>
           ) : (
-            <div className="component-empty">
-              <h3>No {catalog.title.toLowerCase()} yet</h3>
-              <p>{catalog.description}</p>
+            <div className="flex flex-col items-start gap-1 rounded-lg border border-dashed px-6 py-10">
+              <h3 className="text-sm font-semibold">
+                No {catalog.title.toLowerCase()} yet
+              </h3>
+              <p className="max-w-prose text-sm text-muted-foreground">
+                {catalog.description}
+              </p>
             </div>
           )}
           {error && (
-            <p className="inline-notice error-text" role="alert">
+            <FieldError role="alert" className="text-sm">
               {error}
-            </p>
+            </FieldError>
           )}
           {message && (
-            <p className="component-feedback" role="status">
+            <p className="text-[13px] text-muted-foreground" role="status">
               {message}
             </p>
           )}
         </div>
-        <aside className="component-help" aria-label="Component guidance">
-          <section>
-            <h3>Templates</h3>
-            <div className="quick-add-options">
-              {category === 'schemas' && (
-                <button onClick={() => setInferring(true)}>
-                  Infer from JSON
-                </button>
-              )}
-              {catalog.presets.map((preset) => (
-                <button
+        <aside
+          className="flex flex-col gap-3 xl:border-l xl:pl-6"
+          aria-label="Component guidance"
+        >
+          <h3 className="text-sm font-semibold">Templates</h3>
+          <ul className="-mx-2 flex flex-wrap gap-0.5 xl:flex-col">
+            {category === 'schemas' && (
+              <li>
+                <Button
                   type="button"
-                  key={preset.name}
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start font-normal"
+                  onClick={() => setInferring(true)}
+                >
+                  <Plus className="text-muted-foreground" />
+                  Infer from JSON
+                </Button>
+              </li>
+            )}
+            {catalog.presets.map((preset) => (
+              <li key={preset.name}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start font-normal"
                   onClick={() => add(preset)}
                 >
+                  <Plus className="text-muted-foreground" />
                   {preset.label}
-                </button>
-              ))}
-            </div>
-          </section>
-          <p>{catalog.usage}</p>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[13px] text-muted-foreground">{catalog.usage}</p>
         </aside>
       </div>
       {advanced && (

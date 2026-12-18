@@ -1,4 +1,7 @@
 import { useId, useState } from 'react';
+import { Actions, Disclosure, Field, FieldError, Hint } from './form';
+import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
 /** Scoped advanced editing: drafts stay local until Apply and never replace the whole document. */
 export default function JsonField({
   label,
@@ -43,15 +46,13 @@ export default function JsonField({
     }
   }
   return (
-    <details className="advanced-details">
-      <summary>{label}</summary>
-      <div className="advanced-fields">
-        {hint && <p className="muted">{hint}</p>}
-        <label htmlFor={id}>{label} JSON</label>
-        <textarea
+    <Disclosure summary={label}>
+      {hint && <Hint>{hint}</Hint>}
+      <Field label={`${label} JSON`} htmlFor={id}>
+        <Textarea
           id={id}
           rows={7}
-          className="mono"
+          className="font-mono text-xs"
           spellCheck={false}
           value={draft ?? current}
           onChange={(e) => {
@@ -61,37 +62,41 @@ export default function JsonField({
           aria-invalid={!!error || undefined}
           aria-describedby={error ? `${id}-error` : undefined}
         />
-        {draft !== null && (
-          <p className="muted small" role="status">
-            Unapplied changes. Apply this edit before switching sections.
-          </p>
-        )}
-        {error && (
-          <p id={`${id}-error`} className="error-text" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="form-actions">
-          <button
-            type="button"
-            disabled={draft === null}
-            onClick={() => {
-              setDraft(null);
-              setError('');
-            }}
-          >
-            Discard edit
-          </button>
-          <button type="button" disabled={draft === null} onClick={apply}>
-            Apply {label.toLowerCase()}
-          </button>
-        </div>
-        {notice && (
-          <p role="status" className="muted small">
-            {notice}
-          </p>
-        )}
-      </div>
-    </details>
+      </Field>
+      {draft !== null && (
+        <Hint role="status">
+          Unapplied changes. Apply this edit before switching sections.
+        </Hint>
+      )}
+      {error && (
+        <FieldError id={`${id}-error`} role="alert">
+          {error}
+        </FieldError>
+      )}
+      <Actions>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={draft === null}
+          onClick={() => {
+            setDraft(null);
+            setError('');
+          }}
+        >
+          Discard edit
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={draft === null}
+          onClick={apply}
+        >
+          Apply {label.toLowerCase()}
+        </Button>
+      </Actions>
+      {notice && <Hint role="status">{notice}</Hint>}
+    </Disclosure>
   );
 }

@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { isObject, type JsonObject } from '../domain/document';
 import { TextField, Choice, Flag } from './ComponentFields';
 import JsonField from './JsonField';
+import { Disclosure, Field } from './form';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 type Field = [
   string,
   string,
@@ -65,9 +69,10 @@ export default function BindingFields({
   value: JsonObject;
   onChange: (value: JsonObject) => void;
 }) {
+  const id = useId();
   const [protocol, setProtocol] = useState('');
   return (
-    <div className="component-fields">
+    <div className="flex flex-col gap-4">
       <Choice
         label="Add protocol binding"
         value={protocol}
@@ -104,78 +109,86 @@ export default function BindingFields({
           const update = (key: string, v: unknown) =>
             onChange({ ...value, [protocol]: { ...current, [key]: v } });
           return (
-            <details className="advanced-details" key={protocol} open>
-              <summary>{protocol.toUpperCase()}</summary>
-              <div className="advanced-fields">
-                <TextField
-                  label={`${protocol} binding version`}
-                  value={current.bindingVersion}
-                  onChange={(v) => update('bindingVersion', v || undefined)}
-                  hint="Optional. Omit to use the protocol’s default binding version."
-                />
-                {(fields[`${scope}.${protocol}`] ?? []).map(
-                  ([key, label, type]) =>
-                    type === 'boolean' ? (
-                      <Flag
-                        key={key}
-                        label={label}
-                        checked={current[key] === true}
-                        onChange={(v) => update(key, v)}
+            <Disclosure summary={protocol.toUpperCase()} key={protocol} open>
+              <TextField
+                label={`${protocol} binding version`}
+                value={current.bindingVersion}
+                onChange={(v) => update('bindingVersion', v || undefined)}
+                hint="Optional. Omit to use the protocol’s default binding version."
+              />
+              {(fields[`${scope}.${protocol}`] ?? []).map(
+                ([key, label, type]) =>
+                  type === 'boolean' ? (
+                    <Flag
+                      key={key}
+                      label={label}
+                      checked={current[key] === true}
+                      onChange={(v) => update(key, v)}
+                    />
+                  ) : type === 'schema' || type === 'array' ? (
+                    <JsonField
+                      key={key}
+                      label={label}
+                      value={current[key]}
+                      kind={type === 'array' ? 'array' : 'object'}
+                      onChange={(v) => update(key, v)}
+                    />
+                  ) : type === 'number' ? (
+                    <Field
+                      key={key}
+                      label={label}
+                      htmlFor={`${id}-${protocol}-${key}`}
+                    >
+                      <Input
+                        id={`${id}-${protocol}-${key}`}
+                        type="number"
+                        min={0}
+                        value={
+                          typeof current[key] === 'number'
+                            ? String(current[key])
+                            : ''
+                        }
+                        onChange={(e) =>
+                          update(
+                            key,
+                            e.target.value === ''
+                              ? undefined
+                              : e.target.valueAsNumber,
+                          )
+                        }
                       />
-                    ) : type === 'schema' || type === 'array' ? (
-                      <JsonField
-                        key={key}
-                        label={label}
-                        value={current[key]}
-                        kind={type === 'array' ? 'array' : 'object'}
-                        onChange={(v) => update(key, v)}
-                      />
-                    ) : type === 'number' ? (
-                      <label className="component-field" key={key}>
-                        {label}
-                        <input
-                          type="number"
-                          min={0}
-                          value={
-                            typeof current[key] === 'number'
-                              ? String(current[key])
-                              : ''
-                          }
-                          onChange={(e) =>
-                            update(
-                              key,
-                              e.target.value === ''
-                                ? undefined
-                                : e.target.valueAsNumber,
-                            )
-                          }
-                        />
-                      </label>
-                    ) : (
-                      <TextField
-                        key={key}
-                        label={label}
-                        value={current[key]}
-                        onChange={(v) => update(key, v || undefined)}
-                      />
-                    ),
-                )}
-                <JsonField
-                  label={`Complete ${protocol} binding`}
-                  value={current}
-                  onChange={(v) => onChange({ ...value, [protocol]: v })}
-                />
-                <button
+                    </Field>
+                  ) : (
+                    <TextField
+                      key={key}
+                      label={label}
+                      value={current[key]}
+                      onChange={(v) => update(key, v || undefined)}
+                    />
+                  ),
+              )}
+              <JsonField
+                label={`Complete ${protocol} binding`}
+                value={current}
+                onChange={(v) => onChange({ ...value, [protocol]: v })}
+              />
+              <div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => {
                     const next = { ...value };
                     delete next[protocol];
                     onChange(next);
                   }}
                 >
+                  <Trash2 />
                   Remove {protocol} binding
-                </button>
+                </Button>
               </div>
-            </details>
+            </Disclosure>
           );
         })}
     </div>

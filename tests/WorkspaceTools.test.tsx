@@ -103,7 +103,9 @@ it('imports a file through the new dialog and exports either format without chan
   );
   for (const format of ['JSON', 'YAML']) {
     await user.click(screen.getByRole('button', { name: 'Export' }));
-    await user.click(screen.getByRole('button', { name: `Export ${format}` }));
+    await user.click(
+      screen.getByRole('menuitem', { name: `Export ${format}` }),
+    );
   }
   expect(blobs).toHaveLength(2);
   expect(blobs[0].type).toBe('application/json');

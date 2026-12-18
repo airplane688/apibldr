@@ -22,6 +22,10 @@ import {
   type GraphNode,
   type GraphTarget,
 } from '../domain/graph';
+import { cn } from '../lib/utils';
+import { Disclosure, Hint, Notice } from './form';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 const pageSize = 6;
 const nodeWidth = 240;
@@ -205,296 +209,390 @@ export default function ApiGraph({
       });
     }
   }
+  const reduced = 'motion-reduce:animate-none motion-reduce:transition-none';
   return (
     <section
       id="graph-editor"
       tabIndex={-1}
-      className="api-graph"
+      className="flex min-h-0 min-w-0 flex-1 flex-col outline-none lg:flex-row"
       aria-label="API graph"
     >
-      {dirty && (
-        <div className="inline-notice">
-          This graph shows the last applied definition.{' '}
-          <button onClick={onSource}>Review unapplied source</button>
-        </div>
-      )}
       <h2 className="sr-only">Graph</h2>
-      <nav className="graph-breadcrumbs" aria-label="Graph location">
-        {crumbs.map((node, index) => (
-          <span key={`${node.id}-${index}`}>
-            {index > 0 && <ChevronRight size={14} aria-hidden="true" />}
-            <button
-              onClick={() => visit(node)}
-              aria-current={node.id === current.id ? 'location' : undefined}
-              title={node.label}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 md:p-6">
+        {dirty && (
+          <Notice tone="warning">
+            This graph shows the last applied definition.
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0"
+              onClick={onSource}
             >
-              {index === 0 ? 'API' : node.label}
-            </button>
-          </span>
-        ))}
-      </nav>
-      <div className="graph-layout">
-        <div className="graph-main">
-          <div className="graph-controls">
-            <label className="graph-search">
-              <Search size={16} aria-hidden="true" />
-              <span className="sr-only">Filter connections</span>
-              <input
-                type="search"
-                placeholder="Filter connections…"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPage(0);
-                }}
-              />
-            </label>
-            <div className="graph-zoom" aria-label="Graph zoom">
-              <button
-                aria-label="Zoom out"
-                disabled={zoom <= 0.5}
-                onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}
+              Review unapplied source
+            </Button>
+          </Notice>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <nav
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5"
+            aria-label="Graph location"
+          >
+            {crumbs.map((node, index) => (
+              <span
+                key={`${node.id}-${index}`}
+                className="inline-flex min-w-0 items-center"
               >
-                <Minus size={16} />
-              </button>
-              <button aria-label="Reset graph zoom" onClick={() => setZoom(1)}>
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                aria-label="Zoom in"
-                disabled={zoom >= 1.5}
-                onClick={() => setZoom(Math.min(1.5, zoom + 0.1))}
-              >
-                <Plus size={16} />
-              </button>
-              <button aria-label="Fit graph to width" onClick={fit}>
-                <Focus size={16} /> Fit
-              </button>
-            </div>
+                {index > 0 && (
+                  <ChevronRight
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                )}
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => visit(node)}
+                  aria-current={node.id === current.id ? 'location' : undefined}
+                  title={node.label}
+                  className="block max-w-56 truncate text-muted-foreground aria-[current=location]:text-foreground"
+                >
+                  {index === 0 ? 'API' : node.label}
+                </Button>
+              </span>
+            ))}
+          </nav>
+          <label className="relative w-full sm:w-64">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span className="sr-only">Filter connections</span>
+            <Input
+              type="search"
+              className="pl-8"
+              placeholder="Filter connections…"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
+          <div className="flex items-center gap-1" aria-label="Graph zoom">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Zoom out"
+              disabled={zoom <= 0.5}
+              onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}
+            >
+              <Minus />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-12 px-0 font-mono text-xs tabular-nums"
+              aria-label="Reset graph zoom"
+              onClick={() => setZoom(1)}
+            >
+              {Math.round(zoom * 100)}%
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Zoom in"
+              disabled={zoom >= 1.5}
+              onClick={() => setZoom(Math.min(1.5, zoom + 0.1))}
+            >
+              <Plus />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Fit graph to width"
+              onClick={fit}
+            >
+              <Focus /> Fit
+            </Button>
           </div>
+        </div>
+        <div
+          className="min-h-[420px] flex-1 cursor-grab overflow-auto overscroll-contain rounded-lg border bg-muted/30 bg-[radial-gradient(var(--canvas-dot)_1px,transparent_1px)] [background-size:16px_16px] active:cursor-grabbing"
+          ref={viewport}
+          tabIndex={0}
+          aria-label="Graph canvas. Scroll to pan; use Tab to reach nodes."
+          onPointerDown={(event) => {
+            if (
+              event.pointerType !== 'mouse' ||
+              event.button !== 0 ||
+              (event.target as HTMLElement).closest('button')
+            )
+              return;
+            drag.current = {
+              x: event.clientX,
+              y: event.clientY,
+              left: event.currentTarget.scrollLeft,
+              top: event.currentTarget.scrollTop,
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (!drag.current) return;
+            event.currentTarget.scrollLeft =
+              drag.current.left + drag.current.x - event.clientX;
+            event.currentTarget.scrollTop =
+              drag.current.top + drag.current.y - event.clientY;
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+          }}
+        >
           <div
-            className="graph-viewport"
-            ref={viewport}
-            tabIndex={0}
-            aria-label="Graph canvas. Scroll to pan; use Tab to reach nodes."
-            onPointerDown={(event) => {
-              if (
-                event.pointerType !== 'mouse' ||
-                event.button !== 0 ||
-                (event.target as HTMLElement).closest('button')
-              )
-                return;
-              drag.current = {
-                x: event.clientX,
-                y: event.clientY,
-                left: event.currentTarget.scrollLeft,
-                top: event.currentTarget.scrollTop,
-              };
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerMove={(event) => {
-              if (!drag.current) return;
-              event.currentTarget.scrollLeft =
-                drag.current.left + drag.current.x - event.clientX;
-              event.currentTarget.scrollTop =
-                drag.current.top + drag.current.y - event.clientY;
-            }}
-            onPointerUp={() => {
-              drag.current = null;
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
-            }}
+            className="relative"
+            style={{ width: width * zoom, height: height * zoom }}
           >
             <div
-              className="graph-size"
-              style={{ width: width * zoom, height: height * zoom }}
+              className={`relative origin-top-left transition-transform duration-[280ms] ease-out ${reduced}`}
+              style={{ width, height, transform: `scale(${zoom})` }}
             >
-              <div
-                className="graph-scene"
-                style={{ width, height, transform: `scale(${zoom})` }}
+              <svg
+                width={width}
+                height={height}
+                className="pointer-events-none absolute inset-0 fill-none"
+                aria-hidden="true"
               >
-                <svg
-                  width={width}
-                  height={height}
-                  className="graph-edges"
-                  aria-hidden="true"
-                >
-                  {crumbs.slice(1).map((node, index) => (
-                    <path
-                      className="graph-route-edge"
-                      key={`route-${node.id}`}
-                      d={`M ${inset + index * columnStep + nodeWidth} ${parentY + nodeHeight / 2} H ${inset + (index + 1) * columnStep}`}
-                    />
-                  ))}
-                  {visible.map((node, index) => {
-                    const ancestor = crumbs.findIndex(
-                      (crumb) => crumb.id === node.id,
-                    );
-                    const x =
-                      ancestor >= 0 ? inset + ancestor * columnStep : childX;
-                    const y =
-                      ancestor >= 0
-                        ? parentY + nodeHeight / 2
-                        : inset + index * rowStep + nodeHeight / 2;
-                    return (
-                      <path
-                        className="graph-connection-edge"
-                        key={`${current.id}-${node.id}`}
-                        d={
-                          ancestor >= 0
-                            ? `M ${currentX + nodeWidth / 2} ${parentY} C ${currentX + nodeWidth / 2} ${parentY - 60}, ${x + nodeWidth / 2} ${parentY - 60}, ${x + nodeWidth / 2} ${parentY}`
-                            : `M ${currentX + nodeWidth} ${parentY + nodeHeight / 2} C ${currentX + nodeWidth + 36} ${parentY + nodeHeight / 2}, ${childX - 36} ${y}, ${x} ${y}`
-                        }
-                      />
-                    );
-                  })}
-                </svg>
-                {nodes.map(({ node, x, y, context, selected }) => {
-                  const Icon = nodeIcon(node.kind);
+                {crumbs.slice(1).map((node, index) => (
+                  <path
+                    className={`stroke-primary stroke-2 transition-[d] duration-[280ms] ${reduced}`}
+                    key={`route-${node.id}`}
+                    d={`M ${inset + index * columnStep + nodeWidth} ${parentY + nodeHeight / 2} H ${inset + (index + 1) * columnStep}`}
+                  />
+                ))}
+                {visible.map((node, index) => {
+                  const ancestor = crumbs.findIndex(
+                    (crumb) => crumb.id === node.id,
+                  );
+                  const x =
+                    ancestor >= 0 ? inset + ancestor * columnStep : childX;
+                  const y =
+                    ancestor >= 0
+                      ? parentY + nodeHeight / 2
+                      : inset + index * rowStep + nodeHeight / 2;
                   return (
-                    <button
-                      ref={selected ? selectedNode : undefined}
-                      className={`graph-node ${selected ? 'graph-current' : context ? 'graph-ancestor' : 'graph-child'}`}
-                      style={{ left: x, top: y }}
-                      key={node.id}
-                      onClick={() => visit(node)}
-                      aria-label={
-                        selected
-                          ? `Selected ${node.label}`
-                          : context
-                            ? `Return to ${node.label}`
-                            : `Explore ${node.label}`
+                    <path
+                      className={`animate-in stroke-muted-foreground/40 stroke-[1.5] duration-[280ms] fade-in-0 ${reduced}`}
+                      key={`${current.id}-${node.id}`}
+                      d={
+                        ancestor >= 0
+                          ? `M ${currentX + nodeWidth / 2} ${parentY} C ${currentX + nodeWidth / 2} ${parentY - 60}, ${x + nodeWidth / 2} ${parentY - 60}, ${x + nodeWidth / 2} ${parentY}`
+                          : `M ${currentX + nodeWidth} ${parentY + nodeHeight / 2} C ${currentX + nodeWidth + 36} ${parentY + nodeHeight / 2}, ${childX - 36} ${y}, ${x} ${y}`
                       }
-                      aria-current={selected ? 'location' : undefined}
-                      title={node.label}
-                    >
-                      <span className="graph-kind">
-                        <span>
-                          <Icon size={15} aria-hidden="true" /> {node.kind}
-                        </span>
-                        {selected ? (
-                          <span className="graph-selected-label">Selected</span>
-                        ) : context ? (
-                          <ArrowLeft size={14} />
-                        ) : (
-                          <ChevronRight size={14} />
-                        )}
-                      </span>
-                      <strong>{node.label}</strong>
-                      {(selected || (!context && node.summary)) && (
-                        <span>
-                          {selected
-                            ? `${connections.length} connections`
-                            : node.summary}
-                        </span>
-                      )}
-                    </button>
+                    />
                   );
                 })}
-                {!visible.length && (
-                  <div
-                    className="graph-empty"
-                    style={{ left: childX, top: parentY - 16 }}
-                  >
-                    <strong>
-                      {query
-                        ? 'No matching connections'
-                        : current.id === '#'
-                          ? 'No paths or channels yet'
-                          : 'No further connections'}
-                    </strong>
-                    <p>
-                      {query
-                        ? 'Try a name, method, or description.'
-                        : current.id === '#'
-                          ? 'Add them in Designer.'
-                          : 'This definition has no references.'}
-                    </p>
-                    {query && (
-                      <button onClick={() => setQuery('')}>Clear filter</button>
+              </svg>
+              {nodes.map(({ node, x, y, context, selected }) => {
+                const Icon = nodeIcon(node.kind);
+                return (
+                  <button
+                    ref={selected ? selectedNode : undefined}
+                    className={cn(
+                      'absolute flex animate-in flex-col justify-center gap-1 rounded-lg border bg-card px-4 py-3 text-left text-card-foreground outline-none duration-[280ms] fade-in-0 slide-in-from-left-2 hover:border-foreground/20 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      '[transition:left_280ms_ease,top_280ms_ease,border-color_150ms,background-color_150ms]',
+                      reduced,
+                      selected &&
+                        'border-primary ring-[3px] ring-primary/15 hover:border-primary',
+                      context && !selected && 'bg-muted text-muted-foreground',
                     )}
-                  </div>
-                )}
-              </div>
+                    style={{
+                      left: x,
+                      top: y,
+                      width: nodeWidth,
+                      height: nodeHeight,
+                    }}
+                    key={node.id}
+                    onClick={() => visit(node)}
+                    aria-label={
+                      selected
+                        ? `Selected ${node.label}`
+                        : context
+                          ? `Return to ${node.label}`
+                          : `Explore ${node.label}`
+                    }
+                    aria-current={selected ? 'location' : undefined}
+                    title={node.label}
+                  >
+                    <span className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon className="size-3.5" aria-hidden="true" />{' '}
+                        {node.kind}
+                      </span>
+                      {selected ? (
+                        <span className="font-medium text-primary">
+                          Selected
+                        </span>
+                      ) : context ? (
+                        <ArrowLeft className="size-3.5" />
+                      ) : (
+                        <ChevronRight className="size-3.5" />
+                      )}
+                    </span>
+                    <strong className="line-clamp-2 font-mono text-[13px] leading-snug font-medium break-all text-foreground">
+                      {node.label}
+                    </strong>
+                    {(selected || (!context && node.summary)) && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {selected
+                          ? `${connections.length} connections`
+                          : node.summary}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              {!visible.length && (
+                <div
+                  className="absolute flex flex-col items-start gap-1 text-sm"
+                  style={{ left: childX, top: parentY - 16, width: nodeWidth }}
+                >
+                  <strong className="font-medium">
+                    {query
+                      ? 'No matching connections'
+                      : current.id === '#'
+                        ? 'No paths or channels yet'
+                        : 'No further connections'}
+                  </strong>
+                  <p className="text-[13px] text-muted-foreground">
+                    {query
+                      ? 'Try a name, method, or description.'
+                      : current.id === '#'
+                        ? 'Add them in Designer.'
+                        : 'This definition has no references.'}
+                  </p>
+                  {query && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-1"
+                      onClick={() => setQuery('')}
+                    >
+                      Clear filter
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
-          <div className="graph-pagination">
-            <span className="sr-only" aria-live="polite">
-              Selected {current.label}. Level {crumbs.length}.
-            </span>
-            <span role="status">
-              {filtered.length
-                ? `${activePage * pageSize + 1}–${Math.min((activePage + 1) * pageSize, filtered.length)} of ${filtered.length} connections`
-                : '0 connections'}
-              {query && ` matching “${query}”`}
-            </span>
-            {filtered.length > pageSize && (
-              <div>
-                <button
-                  disabled={activePage === 0}
-                  onClick={() => setPage(activePage - 1)}
-                >
-                  Previous
-                </button>
-                <button
-                  disabled={(activePage + 1) * pageSize >= filtered.length}
-                  onClick={() => setPage(activePage + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </div>
-          <p className="graph-help muted small">Drag or scroll to pan.</p>
         </div>
-        <aside className="graph-details" aria-label="Selected node details">
-          <p className="graph-details-kind">{current.kind}</p>
-          <h3 ref={heading} tabIndex={-1}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
+          <span className="sr-only" aria-live="polite">
+            Selected {current.label}. Level {crumbs.length}.
+          </span>
+          <span role="status">
+            {filtered.length
+              ? `${activePage * pageSize + 1}–${Math.min((activePage + 1) * pageSize, filtered.length)} of ${filtered.length} connections`
+              : '0 connections'}
+            {query && ` matching “${query}”`}
+            <span className="hidden sm:inline"> · Drag or scroll to pan.</span>
+          </span>
+          {filtered.length > pageSize && (
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={activePage === 0}
+                onClick={() => setPage(activePage - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={(activePage + 1) * pageSize >= filtered.length}
+                onClick={() => setPage(activePage + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      <aside
+        className="flex shrink-0 flex-col gap-4 border-t p-4 [overflow-wrap:anywhere] md:p-6 lg:w-80 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        aria-label="Selected node details"
+      >
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-muted-foreground">{current.kind}</p>
+          <h3
+            ref={heading}
+            tabIndex={-1}
+            className="text-base font-semibold outline-none"
+          >
             {current.label}
           </h3>
-          {current.summary && <p>{current.summary}</p>}
-          {text(value.description) &&
-            text(value.description) !== current.summary && (
-              <p>{text(value.description)}</p>
-            )}
-          <dl>
+        </div>
+        {current.summary && (
+          <p className="max-h-60 overflow-auto text-sm whitespace-pre-wrap">
+            {current.summary}
+          </p>
+        )}
+        {text(value.description) &&
+          text(value.description) !== current.summary && (
+            <p className="max-h-60 overflow-auto text-sm whitespace-pre-wrap text-muted-foreground">
+              {text(value.description)}
+            </p>
+          )}
+        {['type', 'format', 'operationId', 'action', 'address'].some(
+          (key) => value[key] !== undefined,
+        ) && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             {['type', 'format', 'operationId', 'action', 'address']
               .filter((key) => value[key] !== undefined)
               .map((key) => (
-                <div key={key}>
-                  <dt>{key}</dt>
-                  <dd>{String(value[key])}</dd>
+                <div key={key} className="contents">
+                  <dt className="text-muted-foreground">{key}</dt>
+                  <dd className="font-mono text-xs leading-5">
+                    {String(value[key])}
+                  </dd>
                 </div>
               ))}
           </dl>
-          {reference.warning && (
-            <p className="inline-notice">{reference.warning}</p>
-          )}
-          <button className="primary" onClick={() => onOpen(current.target)}>
-            <ArrowUpRight size={16} />
+        )}
+        {reference.warning && (
+          <Notice tone="warning">{reference.warning}</Notice>
+        )}
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => onOpen(current.target)}>
+            <ArrowUpRight />
             {current.target.kind === 'source'
               ? 'Open in Source'
               : 'Open in Designer'}
-          </button>
+          </Button>
           {crumbs.length > 1 && (
-            <button onClick={() => visit(crumbs[crumbs.length - 2])}>
-              <ArrowLeft size={16} /> Back one level
-            </button>
+            <Button
+              variant="outline"
+              onClick={() => visit(crumbs[crumbs.length - 2])}
+            >
+              <ArrowLeft /> Back one level
+            </Button>
           )}
-          <details key={current.id} className="graph-definition">
-            <summary>View definition</summary>
-            <p className="graph-location">
-              <span>Location</span>
-              <code>{current.id}</code>
-            </p>
-            <pre>{preview.slice(0, 12000)}</pre>
-            {preview.length > 12000 && (
-              <p className="muted">Truncated. Open Source to see all.</p>
-            )}
-          </details>
-        </aside>
-      </div>
+        </div>
+        <Disclosure key={current.id} summary="View definition">
+          <p className="flex flex-col gap-1 text-[13px]">
+            <span className="text-muted-foreground">Location</span>
+            <code className="text-xs">{current.id}</code>
+          </p>
+          <pre className="max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
+            {preview.slice(0, 12000)}
+          </pre>
+          {preview.length > 12000 && (
+            <Hint>Truncated. Open Source to see all.</Hint>
+          )}
+        </Disclosure>
+      </aside>
     </section>
   );
 }

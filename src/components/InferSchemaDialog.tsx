@@ -1,6 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { inferSchema } from '../domain/infer-schema';
 import type { JsonObject } from '../domain/document';
+import { Field, FieldError } from './form';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
+import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
+
 export default function InferSchemaDialog({
   openapi30,
   onClose,
@@ -10,93 +23,93 @@ export default function InferSchemaDialog({
   onClose: () => void;
   onAdd: (name: string, value: JsonObject) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
   const [name, setName] = useState('Model');
   const [source, setSource] = useState('');
   const [schema, setSchema] = useState<JsonObject | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      className="component-dialog"
-      onCancel={onClose}
-      aria-labelledby="infer-schema-title"
-    >
-      <h2 id="infer-schema-title">Create a schema from JSON</h2>
-      <p>
-        Paste a representative example. Review the inferred types before adding
-        the model; required fields and constraints are not inferred.
-      </p>
-      <label>
-        Schema name
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label>
-        JSON example
-        <textarea
-          rows={8}
-          className="mono"
-          value={source}
-          onChange={(e) => {
-            setSource(e.target.value);
-            setSchema(null);
-          }}
-        />
-      </label>
-      <button
-        onClick={() => {
-          try {
-            const value: unknown = JSON.parse(source);
-            setSchema({ ...inferSchema(value, openapi30), example: value });
-            setError('');
-          } catch (cause) {
-            setError(
-              cause instanceof Error ? cause.message : 'Enter valid JSON.',
-            );
-          }
-        }}
-      >
-        Preview inferred schema
-      </button>
-      {schema && (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Create a schema from JSON</DialogTitle>
+          <DialogDescription>
+            Paste a representative example. Review the inferred types before
+            adding the model; required fields and constraints are not inferred.
+          </DialogDescription>
+        </DialogHeader>
+        <Field label="Schema name" htmlFor={`${id}-name`}>
+          <Input
+            id={`${id}-name`}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        <Field label="JSON example" htmlFor={`${id}-source`}>
+          <Textarea
+            id={`${id}-source`}
+            rows={8}
+            spellCheck={false}
+            className="font-mono text-[13px]"
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value);
+              setSchema(null);
+            }}
+          />
+        </Field>
         <div>
-          <h3>Proposed schema</h3>
-          <pre className="component-preview">
-            {JSON.stringify(schema, null, 2)}
-          </pre>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              try {
+                const value: unknown = JSON.parse(source);
+                setSchema({ ...inferSchema(value, openapi30), example: value });
+                setError('');
+              } catch (cause) {
+                setError(
+                  cause instanceof Error ? cause.message : 'Enter valid JSON.',
+                );
+              }
+            }}
+          >
+            Preview inferred schema
+          </Button>
         </div>
-      )}
-      {error && (
-        <p role="alert" className="error-text">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
-        <button onClick={onClose}>Cancel</button>
-        <button
-          className="primary"
-          disabled={!schema || !name.trim()}
-          onClick={() => {
-            try {
-              onAdd(name.trim(), schema!);
-              onClose();
-            } catch (cause) {
-              setError(
-                cause instanceof Error
-                  ? cause.message
-                  : 'Could not add schema.',
-              );
-            }
-          }}
-        >
-          Add inferred schema
-        </button>
-      </div>
-    </dialog>
+        {schema && (
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h3 className="text-sm font-medium">Proposed schema</h3>
+            <pre className="max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-[13px]">
+              {JSON.stringify(schema, null, 2)}
+            </pre>
+          </div>
+        )}
+        {error && <FieldError role="alert">{error}</FieldError>}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            disabled={!schema || !name.trim()}
+            onClick={() => {
+              try {
+                onAdd(name.trim(), schema!);
+                onClose();
+              } catch (cause) {
+                setError(
+                  cause instanceof Error
+                    ? cause.message
+                    : 'Could not add schema.',
+                );
+              }
+            }}
+          >
+            Add inferred schema
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -119,7 +119,7 @@ describe('editor workflows', () => {
     Object.defineProperty(file, 'text', {
       value: async () => JSON.stringify(doc),
     });
-    fireEvent.drop(document.querySelector('.app-shell')!, {
+    fireEvent.drop(document.body.firstElementChild!.firstElementChild!, {
       dataTransfer: { files: [file] },
     });
     await waitFor(() =>
@@ -131,7 +131,7 @@ describe('editor workflows', () => {
     await user.click(screen.getByLabelText('Required parameter'));
     const fields = screen
       .getByLabelText('Parameter name')
-      .closest('.component-fields') as HTMLElement;
+      .closest('[data-slot="component-fields"]') as HTMLElement;
     for (let index = 0; index < 20; index++)
       fireEvent.change(
         within(fields).getByLabelText('Description (optional)'),
@@ -166,7 +166,7 @@ describe('editor workflows', () => {
     expect(path.get).not.toHaveProperty('requestBody');
     expect(await validateSpecification(saved)).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Export' }));
-    await user.click(screen.getByRole('button', { name: 'Export JSON' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Export JSON' }));
     expect(parseApi(await blobs[0].text())).toEqual(saved);
     expect(
       screen.queryByRole('button', { name: 'Generate code' }),
@@ -181,9 +181,7 @@ describe('editor workflows', () => {
     await user.tab();
     expect(title).toHaveAttribute('aria-invalid', 'true');
     expect(title).toHaveAccessibleDescription('Enter a title.');
-    expect(screen.getByRole('button', { name: /1 issue found/ })).toHaveClass(
-      'has-issues',
-    );
+    expect(screen.getByText('1 issue found')).toBeInTheDocument();
     await user.type(title, 'Orders API');
     expect(title).not.toHaveAttribute('aria-invalid', 'true');
     const version = screen.getByLabelText('API version');
@@ -352,7 +350,7 @@ describe('editor workflows', () => {
       'true',
     );
     await user.click(screen.getByRole('button', { name: 'Export' }));
-    await user.click(screen.getByRole('button', { name: 'Export YAML' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Export YAML' }));
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByLabelText('API source')).toHaveValue('info: [broken');
     fireEvent.change(screen.getByLabelText('API source'), {
@@ -378,7 +376,7 @@ describe('editor workflows', () => {
     Object.defineProperty(bad, 'text', {
       value: () => Promise.reject(new Error('Read failed')),
     });
-    fireEvent.drop(document.querySelector('.app-shell')!, {
+    fireEvent.drop(document.body.firstElementChild!.firstElementChild!, {
       dataTransfer: { files: [bad] },
     });
     await waitFor(() =>
@@ -480,7 +478,7 @@ describe('editor workflows', () => {
       type: 'application/yaml',
     });
     Object.defineProperty(file, 'text', { value: async () => 'invalid' });
-    fireEvent.drop(document.querySelector('.app-shell')!, {
+    fireEvent.drop(document.body.firstElementChild!.firstElementChild!, {
       dataTransfer: { files: [file] },
     });
     await waitFor(() =>
@@ -510,7 +508,7 @@ describe('editor workflows', () => {
       value: async () =>
         '{"openapi":"3.1.0","info":{"title":"Orders","version":"1"},"paths":{},"x-owner":"team"}',
     });
-    fireEvent.drop(document.querySelector('.app-shell')!, {
+    fireEvent.drop(document.body.firstElementChild!.firstElementChild!, {
       dataTransfer: { files: [file] },
     });
     await waitFor(() =>
@@ -518,7 +516,7 @@ describe('editor workflows', () => {
     );
     await user.type(screen.getByLabelText('API title'), ' v2');
     await user.click(screen.getByRole('button', { name: 'Export' }));
-    await user.click(screen.getByRole('button', { name: 'Export JSON' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Export JSON' }));
     expect(blobs).toHaveLength(1);
     const result = JSON.parse(await blobs[0].text());
     expect(result.info.title).toBe('Orders v2');

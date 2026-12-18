@@ -1,5 +1,6 @@
 import BindingFields from './BindingFields';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import {
   isObject,
   isAsync,
@@ -11,6 +12,17 @@ import { asyncProtocols, asyncV3 } from '../domain/asyncapi';
 import { getComponents, rewriteReferences } from '../domain/components';
 import { TextField, Choice } from './ComponentFields';
 import JsonField from './JsonField';
+import {
+  Disclosure,
+  Field,
+  FieldError,
+  FieldGrid,
+  Hint,
+  PageTitle,
+  Section,
+} from './form';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 export type GeneralSection =
   'details' | 'documentation' | 'servers' | 'tags' | 'security';
 export function SecurityRequirements({
@@ -27,50 +39,58 @@ export function SecurityRequirements({
   const [scheme, setScheme] = useState('');
   const [scopes, setScopes] = useState('');
   return (
-    <section className="component-subsection">
-      <h3>Security requirements</h3>
-      <p className="muted">
+    <Section title="Security requirements">
+      <Hint>
         Rows are alternatives (OR); every scheme in a row is required (AND). An
         empty row allows anonymous access.
-      </p>
+      </Hint>
       {requirements.length ? (
-        requirements.map((req, index) => (
-          <div className="response-row" key={index}>
-            <code className="grow">{JSON.stringify(req)}</code>
-            <button
-              onClick={() =>
-                onChange(requirements.filter((_, i) => i !== index))
-              }
-            >
-              Remove requirement {index + 1}
-            </button>
-          </div>
-        ))
+        <ul className="divide-y rounded-md border">
+          {requirements.map((req, index) => (
+            <li className="flex items-center gap-2 py-1 pr-1 pl-3" key={index}>
+              <code className="min-w-0 flex-1 font-mono text-sm break-all">
+                {JSON.stringify(req)}
+              </code>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-destructive"
+                aria-label={`Remove requirement ${index + 1}`}
+                onClick={() =>
+                  onChange(requirements.filter((_, i) => i !== index))
+                }
+              >
+                <Trash2 />
+              </Button>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="muted">No security requirements at this level.</p>
+        <Hint>No security requirements at this level.</Hint>
       )}
       {!Object.keys(schemes).length ? (
-        <p>Create an authentication scheme in Components first.</p>
+        <Hint>Create an authentication scheme in Components first.</Hint>
       ) : (
-        <div className="advanced-fields">
-          <Choice
-            label="Security scheme"
-            value={scheme}
-            choices={Object.keys(schemes)}
-            onChange={setScheme}
-          />
-          {!asyncV3(document) && (
-            <>
-              {' '}
+        <div className="flex flex-col gap-4">
+          <FieldGrid>
+            <Choice
+              label="Security scheme"
+              value={scheme}
+              choices={Object.keys(schemes)}
+              onChange={setScheme}
+            />
+            {!asyncV3(document) && (
               <TextField
                 label="OAuth scopes"
                 value={scopes}
                 onChange={setScopes}
                 hint="Comma-separated scopes, only for OAuth2 or OpenID Connect."
               />
-            </>
-          )}
-          <button
+            )}
+          </FieldGrid>
+          <Button
+            variant="outline"
+            className="self-start"
             disabled={!scheme}
             onClick={() => {
               onChange([
@@ -94,7 +114,7 @@ export function SecurityRequirements({
             }}
           >
             Add security requirement
-          </button>
+          </Button>
         </div>
       )}
       <JsonField
@@ -103,7 +123,7 @@ export function SecurityRequirements({
         kind="array"
         onChange={onChange}
       />
-    </section>
+    </Section>
   );
 }
 export default function GeneralSettings({
@@ -117,6 +137,7 @@ export default function GeneralSettings({
   document: ApiDocument;
   onChange: (doc: ApiDocument, message?: string) => void;
 }) {
+  const id = useId();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const patch = (fields: JsonObject) => onChange({ ...document, ...fields });
@@ -139,74 +160,79 @@ export default function GeneralSettings({
         ? info({ externalDocs: { ...external, ...fields } })
         : patch({ externalDocs: { ...external, ...fields } });
     return (
-      <div className="form-section">
-        <h2 className="content-title">Documentation</h2>
-        <section className="component-subsection">
-          <h3>Contact</h3>
-          {['name', 'email', 'url'].map((key) => (
+      <>
+        <PageTitle>Documentation</PageTitle>
+        <div className="flex flex-col gap-6">
+          <Section title="Contact">
+            <FieldGrid>
+              {['name', 'email', 'url'].map((key) => (
+                <TextField
+                  key={key}
+                  label={`Contact ${key}`}
+                  value={contact[key]}
+                  onChange={(v) => info({ contact: { ...contact, [key]: v } })}
+                />
+              ))}
+            </FieldGrid>
+          </Section>
+          <Section title="License">
+            <div className="flex flex-wrap gap-2">
+              {[
+                ['MIT', 'https://opensource.org/license/mit'],
+                ['Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0'],
+                ['BSD 3-Clause', 'https://opensource.org/license/bsd-3-clause'],
+              ].map(([name, url]) => (
+                <Button
+                  key={name}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => info({ license: { ...license, name, url } })}
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+            <FieldGrid>
+              <TextField
+                label="License name"
+                value={license.name}
+                onChange={(name) => info({ license: { ...license, name } })}
+              />
+              <TextField
+                label="License URL"
+                value={license.url}
+                onChange={(url) => info({ license: { ...license, url } })}
+              />
+            </FieldGrid>
+          </Section>
+          <Section title="External documentation">
             <TextField
-              key={key}
-              label={`Contact ${key}`}
-              value={contact[key]}
-              onChange={(v) => info({ contact: { ...contact, [key]: v } })}
+              label="Documentation URL"
+              value={external.url}
+              onChange={(url) => setDocs({ url })}
             />
-          ))}
-        </section>
-        <section className="component-subsection">
-          <h3>License</h3>
-          <div className="quick-add-options">
-            {[
-              ['MIT', 'https://opensource.org/license/mit'],
-              ['Apache 2.0', 'https://www.apache.org/licenses/LICENSE-2.0'],
-              ['BSD 3-Clause', 'https://opensource.org/license/bsd-3-clause'],
-            ].map(([name, url]) => (
-              <button
-                key={name}
-                onClick={() => info({ license: { ...license, name, url } })}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          <TextField
-            label="License name"
-            value={license.name}
-            onChange={(name) => info({ license: { ...license, name } })}
-          />
-          <TextField
-            label="License URL"
-            value={license.url}
-            onChange={(url) => info({ license: { ...license, url } })}
-          />
-        </section>
-        <section className="component-subsection">
-          <h3>External documentation</h3>
-          <TextField
-            label="Documentation URL"
-            value={external.url}
-            onChange={(url) => setDocs({ url })}
-          />
-          <TextField
-            label="Documentation description"
-            multiline
-            value={external.description}
-            onChange={(description) => setDocs({ description })}
-          />
-        </section>
-      </div>
+            <TextField
+              label="Documentation description"
+              multiline
+              value={external.description}
+              onChange={(description) => setDocs({ description })}
+            />
+          </Section>
+        </div>
+      </>
     );
   }
   if (section === 'security')
     return (
-      <div className="form-section">
-        <h2 className="content-title">Security</h2>
+      <>
+        <PageTitle>Security</PageTitle>
         {async ? (
-          <p>
-            AsyncAPI sets security per server.
-            <button onClick={() => onNavigate?.('servers')}>
+          <div className="flex flex-col items-start gap-3">
+            <Hint>AsyncAPI sets security per server.</Hint>
+            <Button variant="outline" onClick={() => onNavigate?.('servers')}>
               Configure server security
-            </button>
-          </p>
+            </Button>
+          </div>
         ) : (
           <SecurityRequirements
             value={document.security}
@@ -214,7 +240,7 @@ export default function GeneralSettings({
             onChange={(security) => patch({ security })}
           />
         )}
-      </div>
+      </>
     );
   if (section === 'tags') {
     const rawTags = asyncV3(document) ? document.info.tags : document.tags;
@@ -222,78 +248,81 @@ export default function GeneralSettings({
     const saveTags = (tags: unknown[]) =>
       asyncV3(document) ? info({ tags }) : patch({ tags });
     return (
-      <div className="form-section">
-        <h2 className="content-title">Tags</h2>
-        <form
-          className="component-name-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const n = name.trim();
-            if (!n) return;
-            if (tags.some((tag) => isObject(tag) && tag.name === n)) {
-              setError('A tag with this name already exists.');
-              return;
-            }
-            saveTags([...tags, { name: n }]);
-            setName('');
-            setError('');
-          }}
-        >
-          <label>
-            Tag name
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <button className="primary">Add tag</button>
-        </form>
-        {error && (
-          <p role="alert" className="error-text">
-            {error}
-          </p>
+      <>
+        <PageTitle>Tags</PageTitle>
+        <div className="flex flex-col gap-4">
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = name.trim();
+              if (!n) return;
+              if (tags.some((tag) => isObject(tag) && tag.name === n)) {
+                setError('A tag with this name already exists.');
+                return;
+              }
+              saveTags([...tags, { name: n }]);
+              setName('');
+              setError('');
+            }}
+          >
+            <Field label="Tag name" htmlFor={id} className="flex-1">
+              <Input
+                id={id}
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+            <Button type="submit">
+              <Plus /> Add tag
+            </Button>
+          </form>
+          {error && <FieldError role="alert">{error}</FieldError>}
+          {!tags.length && <Hint>No tags yet.</Hint>}
+        </div>
+        {tags.length > 0 && (
+          <div className="border-y">
+            {tags.map(
+              (tag, i) =>
+                isObject(tag) && (
+                  <Disclosure summary={text(tag.name)} key={i} open>
+                    <TextField
+                      label={`${text(tag.name)} description`}
+                      multiline
+                      value={tag.description}
+                      onChange={(description) =>
+                        saveTags(
+                          tags.map((t, j) =>
+                            j === i ? { ...tag, description } : t,
+                          ),
+                        )
+                      }
+                    />
+                    <JsonField
+                      label={`${text(tag.name)} documentation`}
+                      value={tag.externalDocs}
+                      onChange={(externalDocs) =>
+                        saveTags(
+                          tags.map((t, j) =>
+                            j === i ? { ...tag, externalDocs } : t,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      variant="ghost"
+                      className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => saveTags(tags.filter((_, j) => i !== j))}
+                    >
+                      <Trash2 /> Remove tag
+                    </Button>
+                  </Disclosure>
+                ),
+            )}
+          </div>
         )}
-        {!tags.length && <p className="muted">No tags yet.</p>}
-        {tags.map(
-          (tag, i) =>
-            isObject(tag) && (
-              <details className="advanced-details" key={i} open>
-                <summary>{text(tag.name)}</summary>
-                <div className="advanced-fields">
-                  <TextField
-                    label={`${text(tag.name)} description`}
-                    multiline
-                    value={tag.description}
-                    onChange={(description) =>
-                      saveTags(
-                        tags.map((t, j) =>
-                          j === i ? { ...tag, description } : t,
-                        ),
-                      )
-                    }
-                  />
-                  <JsonField
-                    label={`${text(tag.name)} documentation`}
-                    value={tag.externalDocs}
-                    onChange={(externalDocs) =>
-                      saveTags(
-                        tags.map((t, j) =>
-                          j === i ? { ...tag, externalDocs } : t,
-                        ),
-                      )
-                    }
-                  />
-                  <button
-                    onClick={() => saveTags(tags.filter((_, j) => i !== j))}
-                  >
-                    Remove tag
-                  </button>
-                </div>
-              </details>
-            ),
-        )}
-      </div>
+      </>
     );
   }
   const servers: [string, unknown][] = async
@@ -309,186 +338,203 @@ export default function GeneralSettings({
         : servers.map(([k, s]) => (k === key ? value : s)),
     });
   return (
-    <div className="form-section">
-      <h2 className="content-title">Servers</h2>
-      <form
-        className="component-name-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const key = name.trim();
-          if (
-            async &&
-            (!/^[a-zA-Z0-9._-]+$/.test(key) || servers.some(([k]) => k === key))
-          ) {
-            setError(
-              'Enter a unique server key using letters, digits, dots, underscores or hyphens.',
-            );
-            return;
-          }
-          const server = async
-            ? {
-                [asyncV3(document) ? 'host' : 'url']: 'localhost:9092',
-                protocol: 'kafka',
-              }
-            : { url: 'https://api.example.com' };
-          patch({
-            servers: async
+    <>
+      <PageTitle>Servers</PageTitle>
+      <div className="flex flex-col gap-4">
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const key = name.trim();
+            if (
+              async &&
+              (!/^[a-zA-Z0-9._-]+$/.test(key) ||
+                servers.some(([k]) => k === key))
+            ) {
+              setError(
+                'Enter a unique server key using letters, digits, dots, underscores or hyphens.',
+              );
+              return;
+            }
+            const server = async
               ? {
-                  ...(isObject(document.servers) ? document.servers : {}),
-                  [key]: server,
+                  [asyncV3(document) ? 'host' : 'url']: 'localhost:9092',
+                  protocol: 'kafka',
                 }
-              : [...servers.map(([, s]) => s), server],
-          });
-          setName('');
-          setError('');
-        }}
-      >
-        {async && (
-          <label>
-            Server key
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="production"
-            />
-          </label>
-        )}
-        <button className="primary">Add server</button>
-      </form>
-      {error && (
-        <p role="alert" className="error-text">
-          {error}
-        </p>
-      )}
-      {!servers.length && <p className="muted">No servers yet.</p>}
-      {servers.map(([key, raw]) => {
-        const value = isObject(raw) ? raw : {};
-        const update = (fields: JsonObject) =>
-          setServer(key, { ...value, ...fields });
-        const field = async && asyncV3(document) ? 'host' : 'url';
-        return (
-          <details className="advanced-details" key={key} open>
-            <summary>{async ? key : text(value.url) || 'Server'}</summary>
-            <div className="advanced-fields">
-              {value.$ref ? (
-                <TextField
-                  label="Server reference"
-                  value={value.$ref}
-                  onChange={($ref) => update({ $ref })}
-                />
-              ) : (
-                <>
-                  <TextField
-                    label={field === 'host' ? 'Server host' : 'Server URL'}
-                    value={value[field]}
-                    onChange={(v) => update({ [field]: v })}
-                  />
-                  {async && (
-                    <>
-                      <Choice
-                        label="Protocol"
-                        value={value.protocol}
-                        choices={asyncProtocols}
-                        onChange={(protocol) => update({ protocol })}
-                      />
-                      <TextField
-                        label="Protocol version"
-                        value={value.protocolVersion}
-                        onChange={(protocolVersion) =>
-                          update({ protocolVersion })
-                        }
-                      />
-                      {asyncV3(document) && (
-                        <TextField
-                          label="Pathname"
-                          value={value.pathname}
-                          onChange={(pathname) => update({ pathname })}
-                        />
-                      )}
-                    </>
-                  )}
-                  <TextField
-                    label="Server description"
-                    value={value.description}
-                    multiline
-                    onChange={(description) => update({ description })}
-                  />
-                  <JsonField
-                    label="Server variables"
-                    value={value.variables}
-                    onChange={(variables) => update({ variables })}
-                    hint={
-                      'Use {variable} placeholders in the address. Define each variable’s default, description and optional enum.'
-                    }
-                  />
-                  {async && (
-                    <>
-                      <SecurityRequirements
-                        document={document}
-                        value={value.security}
-                        onChange={(security) => update({ security })}
-                      />
-                      <details className="advanced-details">
-                        <summary>{'Server bindings'}</summary>
-                        <BindingFields
-                          scope="server"
-                          value={isObject(value.bindings) ? value.bindings : {}}
-                          onChange={(bindings) => update({ bindings })}
-                        />
-                      </details>
-                    </>
-                  )}
-                </>
-              )}
-              <JsonField
-                label="Complete server definition"
-                value={value}
-                onChange={(v) => setServer(key, v)}
+              : { url: 'https://api.example.com' };
+            patch({
+              servers: async
+                ? {
+                    ...(isObject(document.servers) ? document.servers : {}),
+                    [key]: server,
+                  }
+                : [...servers.map(([, s]) => s), server],
+            });
+            setName('');
+            setError('');
+          }}
+        >
+          {async && (
+            <Field label="Server key" htmlFor={id} className="flex-1">
+              <Input
+                id={id}
+                required
+                className="font-mono"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="production"
               />
-              <button
-                onClick={() => {
-                  if (async) {
-                    const ref = `#/servers/${encodeURIComponent(key.replace(/~/g, '~0').replace(/\//g, '~1'))}`;
-                    const hasRef =
-                      JSON.stringify(
-                        rewriteReferences(document, ref, '#removed-server'),
-                      ) !== JSON.stringify(document);
-                    const named = Object.values(document.channels ?? {}).some(
-                      (channel) =>
-                        Array.isArray(channel.servers) &&
-                        channel.servers.includes(key),
-                    );
-                    if (hasRef || named) {
-                      setError(
-                        'This server is used by a channel. Remove its references before deleting it.',
-                      );
-                      return;
-                    }
-                    const next = { ...(document.servers as JsonObject) };
-                    delete next[key];
-                    onChange(
-                      { ...document, servers: next },
-                      'Server removed. Undo restores it.',
-                    );
-                  } else
-                    onChange(
-                      {
-                        ...document,
-                        servers: servers
-                          .filter(([k]) => k !== key)
-                          .map(([, v]) => v),
-                      },
-                      'Server removed. Undo restores it.',
-                    );
-                }}
+            </Field>
+          )}
+          <Button type="submit">
+            <Plus /> Add server
+          </Button>
+        </form>
+        {error && <FieldError role="alert">{error}</FieldError>}
+        {!servers.length && <Hint>No servers yet.</Hint>}
+      </div>
+      {servers.length > 0 && (
+        <div className="border-y">
+          {servers.map(([key, raw]) => {
+            const value = isObject(raw) ? raw : {};
+            const update = (fields: JsonObject) =>
+              setServer(key, { ...value, ...fields });
+            const field = async && asyncV3(document) ? 'host' : 'url';
+            return (
+              <Disclosure
+                key={key}
+                open
+                summary={
+                  <span className="font-mono">
+                    {async ? key : text(value.url) || 'Server'}
+                  </span>
+                }
               >
-                Remove server
-              </button>
-            </div>
-          </details>
-        );
-      })}
-    </div>
+                {value.$ref ? (
+                  <TextField
+                    label="Server reference"
+                    value={value.$ref}
+                    onChange={($ref) => update({ $ref })}
+                  />
+                ) : (
+                  <>
+                    <TextField
+                      label={field === 'host' ? 'Server host' : 'Server URL'}
+                      value={value[field]}
+                      onChange={(v) => update({ [field]: v })}
+                    />
+                    {async && (
+                      <>
+                        <Choice
+                          label="Protocol"
+                          value={value.protocol}
+                          choices={asyncProtocols}
+                          onChange={(protocol) => update({ protocol })}
+                        />
+                        <TextField
+                          label="Protocol version"
+                          value={value.protocolVersion}
+                          onChange={(protocolVersion) =>
+                            update({ protocolVersion })
+                          }
+                        />
+                        {asyncV3(document) && (
+                          <TextField
+                            label="Pathname"
+                            value={value.pathname}
+                            onChange={(pathname) => update({ pathname })}
+                          />
+                        )}
+                      </>
+                    )}
+                    <TextField
+                      label="Server description"
+                      value={value.description}
+                      multiline
+                      onChange={(description) => update({ description })}
+                    />
+                    <JsonField
+                      label="Server variables"
+                      value={value.variables}
+                      onChange={(variables) => update({ variables })}
+                      hint={
+                        'Use {variable} placeholders in the address. Define each variable’s default, description and optional enum.'
+                      }
+                    />
+                    {async && (
+                      <>
+                        <SecurityRequirements
+                          document={document}
+                          value={value.security}
+                          onChange={(security) => update({ security })}
+                        />
+                        <Disclosure
+                          summary="Server bindings"
+                          className="border-t"
+                        >
+                          <BindingFields
+                            scope="server"
+                            value={
+                              isObject(value.bindings) ? value.bindings : {}
+                            }
+                            onChange={(bindings) => update({ bindings })}
+                          />
+                        </Disclosure>
+                      </>
+                    )}
+                  </>
+                )}
+                <JsonField
+                  label="Complete server definition"
+                  value={value}
+                  onChange={(v) => setServer(key, v)}
+                />
+                <Button
+                  variant="ghost"
+                  className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => {
+                    if (async) {
+                      const ref = `#/servers/${encodeURIComponent(key.replace(/~/g, '~0').replace(/\//g, '~1'))}`;
+                      const hasRef =
+                        JSON.stringify(
+                          rewriteReferences(document, ref, '#removed-server'),
+                        ) !== JSON.stringify(document);
+                      const named = Object.values(document.channels ?? {}).some(
+                        (channel) =>
+                          Array.isArray(channel.servers) &&
+                          channel.servers.includes(key),
+                      );
+                      if (hasRef || named) {
+                        setError(
+                          'This server is used by a channel. Remove its references before deleting it.',
+                        );
+                        return;
+                      }
+                      const next = { ...(document.servers as JsonObject) };
+                      delete next[key];
+                      onChange(
+                        { ...document, servers: next },
+                        'Server removed. Undo restores it.',
+                      );
+                    } else
+                      onChange(
+                        {
+                          ...document,
+                          servers: servers
+                            .filter(([k]) => k !== key)
+                            .map(([, v]) => v),
+                        },
+                        'Server removed. Undo restores it.',
+                      );
+                  }}
+                >
+                  <Trash2 /> Remove server
+                </Button>
+              </Disclosure>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }

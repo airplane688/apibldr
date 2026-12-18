@@ -1,5 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import type { ThemePreference } from '../hooks/useTheme';
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 
 export default function ThemePicker({
   value,
@@ -9,8 +10,13 @@ export default function ThemePicker({
   onChange: (value: ThemePreference) => void;
 }) {
   return (
-    <fieldset className="theme-picker">
-      <legend className="sr-only">Color theme</legend>
+    <ToggleGroup
+      type="single"
+      size="sm"
+      value={value}
+      aria-label="Color theme"
+      onValueChange={(next) => next && onChange(next as ThemePreference)}
+    >
       {(
         [
           { value: 'light', label: 'Light', Icon: Sun },
@@ -18,21 +24,16 @@ export default function ThemePicker({
           { value: 'system', label: 'System', Icon: Monitor },
         ] as const
       ).map(({ value: option, label, Icon }) => (
-        <label key={option} title={`${label} theme`}>
-          <input
-            className="sr-only"
-            type="radio"
-            name="color-theme"
-            value={option}
-            checked={value === option}
-            onChange={() => onChange(option)}
-          />
-          <span>
-            <Icon size={16} />
-            <span className="sr-only">{label}</span>
-          </span>
-        </label>
+        <ToggleGroupItem
+          key={option}
+          value={option}
+          aria-label={label}
+          title={`${label} theme`}
+          className="text-muted-foreground data-[state=on]:text-foreground"
+        >
+          <Icon aria-hidden="true" />
+        </ToggleGroupItem>
       ))}
-    </fieldset>
+    </ToggleGroup>
   );
 }

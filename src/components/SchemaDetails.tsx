@@ -6,7 +6,10 @@ import {
   SchemaChoice,
   Properties,
 } from './ComponentFields';
+import { useId } from 'react';
 import JsonField from './JsonField';
+import { Disclosure, Field } from './form';
+import { Input } from './ui/input';
 export default function SchemaDetails({
   value,
   schemas,
@@ -18,10 +21,10 @@ export default function SchemaDetails({
   patch: (value: JsonObject) => void;
   depth?: number;
 }) {
+  const id = useId();
   return (
-    <details className="advanced-details">
-      <summary>Schema details & constraints</summary>
-      <div className="advanced-fields">
+    <Disclosure summary="Schema details & constraints">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
         <TextField
           label="Schema title"
           value={value.title}
@@ -49,40 +52,44 @@ export default function SchemaDetails({
           ]}
           onChange={(format) => patch({ format: format || undefined })}
         />
-        <TextField
-          label="Pattern"
-          value={value.pattern}
-          onChange={(pattern) => patch({ pattern: pattern || undefined })}
-        />
-        <div className="operation-fields">
-          {[
-            'minimum',
-            'maximum',
-            'multipleOf',
-            'minLength',
-            'maxLength',
-            'minItems',
-            'maxItems',
-            'minProperties',
-            'maxProperties',
-          ].map((key) => (
-            <label key={key}>
-              {key}
-              <input
-                type="number"
-                value={typeof value[key] === 'number' ? String(value[key]) : ''}
-                onChange={(e) =>
-                  patch({
-                    [key]:
-                      e.target.value === ''
-                        ? undefined
-                        : e.target.valueAsNumber,
-                  })
-                }
-              />
-            </label>
-          ))}
-        </div>
+      </div>
+      <TextField
+        label="Pattern"
+        value={value.pattern}
+        onChange={(pattern) => patch({ pattern: pattern || undefined })}
+      />
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        {[
+          'minimum',
+          'maximum',
+          'multipleOf',
+          'minLength',
+          'maxLength',
+          'minItems',
+          'maxItems',
+          'minProperties',
+          'maxProperties',
+        ].map((key) => (
+          <Field
+            key={key}
+            label={<span className="font-mono text-[13px]">{key}</span>}
+            htmlFor={`${id}-${key}`}
+          >
+            <Input
+              id={`${id}-${key}`}
+              type="number"
+              value={typeof value[key] === 'number' ? String(value[key]) : ''}
+              onChange={(e) =>
+                patch({
+                  [key]:
+                    e.target.value === '' ? undefined : e.target.valueAsNumber,
+                })
+              }
+            />
+          </Field>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
         {['readOnly', 'writeOnly', 'deprecated', 'uniqueItems'].map((key) => (
           <Flag
             key={key}
@@ -91,53 +98,52 @@ export default function SchemaDetails({
             onChange={(v) => patch({ [key]: v })}
           />
         ))}
-        {value.type === 'array' && depth < 8 && (
-          <details className="advanced-details">
-            <summary>Array item schema</summary>
-            <div className="advanced-fields">
-              <SchemaChoice
-                schema={value.items}
-                schemas={schemas}
-                onChange={(items) => patch({ items })}
+      </div>
+      {value.type === 'array' && depth < 8 && (
+        <Disclosure summary="Array item schema">
+          <SchemaChoice
+            schema={value.items}
+            schemas={schemas}
+            onChange={(items) => patch({ items })}
+          />
+          {isObject(value.items) && (
+            <>
+              <TextField
+                label="Item description"
+                value={value.items.description}
+                onChange={(description) =>
+                  patch({
+                    items: { ...(value.items as JsonObject), description },
+                  })
+                }
               />
-              {isObject(value.items) && (
-                <>
-                  <TextField
-                    label="Item description"
-                    value={value.items.description}
-                    onChange={(description) =>
-                      patch({
-                        items: { ...(value.items as JsonObject), description },
-                      })
-                    }
-                  />
-                  {value.items.type === 'object' && (
-                    <Properties
-                      value={value.items}
-                      schemas={schemas}
-                      patch={(fields) =>
-                        patch({
-                          items: { ...(value.items as JsonObject), ...fields },
-                        })
-                      }
-                      depth={depth + 1}
-                    />
-                  )}
-                  <SchemaDetails
-                    value={value.items}
-                    schemas={schemas}
-                    patch={(fields) =>
-                      patch({
-                        items: { ...(value.items as JsonObject), ...fields },
-                      })
-                    }
-                    depth={depth + 1}
-                  />
-                </>
+              {value.items.type === 'object' && (
+                <Properties
+                  value={value.items}
+                  schemas={schemas}
+                  patch={(fields) =>
+                    patch({
+                      items: { ...(value.items as JsonObject), ...fields },
+                    })
+                  }
+                  depth={depth + 1}
+                />
               )}
-            </div>
-          </details>
-        )}
+              <SchemaDetails
+                value={value.items}
+                schemas={schemas}
+                patch={(fields) =>
+                  patch({
+                    items: { ...(value.items as JsonObject), ...fields },
+                  })
+                }
+                depth={depth + 1}
+              />
+            </>
+          )}
+        </Disclosure>
+      )}
+      <div>
         {['enum', 'examples', 'allOf', 'anyOf', 'oneOf'].map((key) => (
           <JsonField
             key={key}
@@ -172,6 +178,6 @@ export default function SchemaDetails({
           />
         ))}
       </div>
-    </details>
+    </Disclosure>
   );
 }

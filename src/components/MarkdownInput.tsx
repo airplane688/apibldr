@@ -1,4 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react';
+import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
 const Preview = lazy(() => import('./MarkdownPreview'));
 export default function MarkdownInput({
   id,
@@ -35,9 +37,9 @@ export default function MarkdownInput({
     });
   }
   return (
-    <div className="markdown-input">
+    <div className="overflow-hidden rounded-md border border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
       <div
-        className="markdown-tools"
+        className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 p-1"
         role="toolbar"
         aria-label="Markdown formatting"
       >
@@ -51,34 +53,47 @@ export default function MarkdownInput({
           ['Link', '[', '](https://example.com)'],
           ['Image', '![', '](https://example.com/image.png)'],
         ].map(([name, before, after]) => (
-          <button
+          <Button
             key={name}
             type="button"
+            variant="ghost"
+            size="xs"
+            className="text-muted-foreground hover:text-foreground"
             onClick={() => insert(before, after)}
           >
             {name}
-          </button>
+          </Button>
         ))}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
+          className="ml-auto text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
           aria-pressed={preview}
           onClick={() => setPreview(!preview)}
         >
           {preview ? 'Hide preview' : 'Preview'}
-        </button>
+        </Button>
       </div>
-      <textarea
+      <Textarea
         ref={input}
         id={id}
         aria-label={label}
         aria-describedby={describedBy}
         rows={4}
+        className="min-h-24 rounded-none border-0 bg-transparent focus-visible:ring-0 dark:bg-transparent"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
       />
       {preview && (
-        <Suspense fallback={<p>Loading preview…</p>}>
+        <Suspense
+          fallback={
+            <p className="border-t p-3 text-sm text-muted-foreground">
+              Loading preview…
+            </p>
+          }
+        >
           <Preview source={value} />
         </Suspense>
       )}

@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
+import { FieldError, Hint, Notice, Section } from './form';
+import { Button } from './ui/button';
 import type { ApiDocument, Diagnostic } from '../domain/document';
 export default function SpecificationChecks({
   document,
@@ -27,49 +30,55 @@ export default function SpecificationChecks({
     }
   }
   return (
-    <section className="component-subsection">
-      <h3>Specification validation</h3>
-      <p className="muted">
+    <Section
+      title="Specification validation"
+      meta={checked === document && issues.length ? issues.length : undefined}
+      actions={
+        <Button variant="outline" size="sm" disabled={busy} onClick={run}>
+          {busy ? 'Validating…' : 'Validate'}
+        </Button>
+      }
+    >
+      <Hint>
         Validates against the official schema and resolves local references.
         Remote references are listed but not fetched.
-      </p>
-      <button disabled={busy} onClick={run}>
-        {busy ? 'Validating…' : 'Validate'}
-      </button>
+      </Hint>
       {checked && checked !== document && (
-        <p role="status">
+        <Notice role="status" tone="warning">
           The document changed. Run validation again for current results.
-        </p>
+        </Notice>
       )}
-      {error && (
-        <p role="alert" className="error-text">
-          {error}
-        </p>
-      )}
+      {error && <FieldError role="alert">{error}</FieldError>}
       {checked === document && (
         <>
           {issues.length ? (
-            <ul>
+            <ul className="divide-y rounded-md border">
               {issues.slice(0, 100).map((issue, i) => (
-                <li key={i}>
-                  <code>{issue.location}</code>
+                <li key={i} className="flex flex-col gap-0.5 px-3 py-2 text-sm">
+                  <code className="text-xs text-muted-foreground">
+                    {issue.location}
+                  </code>
                   <span>{issue.message}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p role="status" className="check-success">
-              Schema and local references are valid.
+            <p
+              role="status"
+              className="flex items-center gap-2 text-sm text-success"
+            >
+              <Check className="size-4" aria-hidden="true" /> Schema and local
+              references are valid.
             </p>
           )}
           {issues.length > 100 && (
-            <p>
+            <Hint>
               Showing the first 100 of {issues.length} issues. Fix these and
               validate again.
-            </p>
+            </Hint>
           )}
         </>
       )}
-    </section>
+    </Section>
   );
 }

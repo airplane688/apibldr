@@ -14,21 +14,17 @@ describe('header utilities', () => {
     const user = userEvent.setup();
     render(<HeaderLinks />);
     await user.click(screen.getByLabelText('GitHub links'));
-    expect(screen.getByRole('link', { name: 'Repository' })).toHaveAttribute(
-      'href',
-      'https://github.com/Restcase/apibldr',
-    );
     expect(
-      screen.getByRole('link', { name: 'Submit / view issues' }),
+      screen.getByRole('menuitem', { name: 'Repository' }),
+    ).toHaveAttribute('href', 'https://github.com/Restcase/apibldr');
+    expect(
+      screen.getByRole('menuitem', { name: 'Submit / view issues' }),
     ).toHaveAttribute('href', 'https://github.com/Restcase/apibldr/issues');
-    expect(screen.getByRole('link', { name: 'Release notes' })).toHaveAttribute(
-      'href',
-      'https://github.com/Restcase/apibldr/releases',
-    );
-    await user.keyboard('{Escape}');
     expect(
-      screen.getByLabelText('GitHub links').closest('details'),
-    ).not.toHaveAttribute('open');
+      screen.getByRole('menuitem', { name: 'Release notes' }),
+    ).toHaveAttribute('href', 'https://github.com/Restcase/apibldr/releases');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
   it('opens the existing feedback integration and offers recovery if unavailable', async () => {
     const user = userEvent.setup();

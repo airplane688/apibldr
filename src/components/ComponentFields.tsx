@@ -5,6 +5,10 @@ import { useId, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { isObject, text, type JsonObject } from '../domain/document';
 import { componentRef, type ComponentCategory } from '../domain/components';
+import { Disclosure, Field, FieldError, Hint, Section } from './form';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { NativeSelect, NativeSelectOption } from './ui/native-select';
 
 export function TextField({
   label,
@@ -21,8 +25,7 @@ export function TextField({
 }) {
   const id = useId();
   return (
-    <div className="component-field">
-      <label htmlFor={id}>{label}</label>
+    <Field label={label} htmlFor={id} hint={hint} hintId={`${id}-hint`}>
       {multiline ? (
         <MarkdownInput
           id={id}
@@ -31,15 +34,14 @@ export function TextField({
           onChange={onChange}
         />
       ) : (
-        <input
+        <Input
           id={id}
           aria-describedby={hint ? `${id}-hint` : undefined}
           value={text(value)}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
-      {hint && <small id={`${id}-hint`}>{hint}</small>}
-    </div>
+    </Field>
   );
 }
 export function Choice({
@@ -53,24 +55,25 @@ export function Choice({
   choices: string[];
   onChange: (value: string) => void;
 }) {
+  const id = useId();
   const current = text(value);
   return (
-    <label className="component-field">
-      <span>{label}</span>
-      <select
+    <Field label={label} htmlFor={id}>
+      <NativeSelect
+        id={id}
         value={current}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">Not specified</option>
+        <NativeSelectOption value="">Not specified</NativeSelectOption>
         {[...new Set([...choices, ...(current ? [current] : [])])].map(
           (choice) => (
-            <option key={choice} value={choice}>
+            <NativeSelectOption key={choice} value={choice}>
               {choice}
-            </option>
+            </NativeSelectOption>
           ),
         )}
-      </select>
-    </label>
+      </NativeSelect>
+    </Field>
   );
 }
 export function Flag({
@@ -89,7 +92,7 @@ export function Flag({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="checkbox-field">
+    <label className="flex min-h-8 items-center gap-2 text-sm has-disabled:opacity-50">
       <input
         type="checkbox"
         checked={checked}
@@ -108,36 +111,53 @@ export function SchemaChoice({
   schemas,
   onChange,
   label = 'Schema type',
+  compact = false,
 }: {
   schema: unknown;
   schemas: string[];
   onChange: (value: JsonObject) => void;
   label?: string;
+  /** Render the select alone, labelled for assistive technology only. */
+  compact?: boolean;
 }) {
   const value = isObject(schema) ? schema : {};
   const current = text(value.$ref) || text(value.type);
+  const choices = [
+    ...types,
+    ...schemas.map((name) => componentRef('schemas', name)),
+  ];
+  function change(choice: string) {
+    const next = { ...value };
+    if (choice.startsWith('#')) {
+      next.$ref = choice;
+    } else {
+      delete next.$ref;
+      if (choice) next.type = choice;
+      else delete next.type;
+      if (choice === 'array' && next.items === undefined)
+        next.items = { type: 'string' };
+    }
+    onChange(next);
+  }
+  if (compact)
+    return (
+      <NativeSelect
+        aria-label={label}
+        value={current}
+        onChange={(event) => change(event.target.value)}
+      >
+        <NativeSelectOption value="">Not specified</NativeSelectOption>
+        {[...new Set([...choices, ...(current ? [current] : [])])].map(
+          (choice) => (
+            <NativeSelectOption key={choice} value={choice}>
+              {choice}
+            </NativeSelectOption>
+          ),
+        )}
+      </NativeSelect>
+    );
   return (
-    <Choice
-      label={label}
-      value={current}
-      choices={[
-        ...types,
-        ...schemas.map((name) => componentRef('schemas', name)),
-      ]}
-      onChange={(choice) => {
-        const next = { ...value };
-        if (choice.startsWith('#')) {
-          next.$ref = choice;
-        } else {
-          delete next.$ref;
-          if (choice) next.type = choice;
-          else delete next.type;
-          if (choice === 'array' && next.items === undefined)
-            next.items = { type: 'string' };
-        }
-        onChange(next);
-      }}
-    />
+    <Choice label={label} value={current} choices={choices} onChange={change} />
   );
 }
 export function Properties({
@@ -151,71 +171,104 @@ export function Properties({
   patch: (patch: JsonObject) => void;
   schemas: string[];
 }) {
+  const id = useId();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const properties = isObject(value.properties) ? value.properties : {};
   const required = Array.isArray(value.required) ? value.required : [];
+  const keys = Object.keys(properties);
   return (
-    <section className="component-subsection">
-      <h3>Properties</h3>
-      {Object.entries(properties).map(([key, property]) => (
-        <div key={key}>
-          <div className="property-row">
-            <code>{key}</code>
-            <SchemaChoice
-              label={`${key} type`}
-              schema={property}
-              schemas={schemas}
-              onChange={(schema) =>
-                patch({ properties: { ...properties, [key]: schema } })
-              }
-            />
-            <Flag
-              label={`${key} required`}
-              checked={required.includes(key)}
-              onChange={(checked) =>
-                patch({
-                  required: checked
-                    ? [...new Set([...required, key])]
-                    : required.filter((item) => item !== key),
-                })
-              }
-            />
-            <button
-              type="button"
-              className="icon-button danger"
-              aria-label={`Remove property ${key}`}
-              title="Remove property (Undo available)"
-              onClick={() => {
-                const next = { ...properties };
-                delete next[key];
-                patch({
-                  properties: next,
-                  required: required.filter((item) => item !== key),
-                });
-              }}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-          {isObject(property) && depth < 8 && (
-            <details className="advanced-details">
-              <summary>{key} details</summary>
-              <div className="advanced-fields">
-                <TextField
-                  label={`${key} description`}
-                  value={property.description}
-                  onChange={(description) =>
+    <Section title="Properties" meta={keys.length || undefined}>
+      {keys.length ? (
+        <ul className="divide-y rounded-md border">
+          {Object.entries(properties).map(([key, property]) => (
+            <li key={key} className="px-3">
+              <div className="flex min-h-11 items-center gap-3 py-1.5">
+                <code className="min-w-0 flex-1 truncate font-mono text-[13px]">
+                  {key}
+                </code>
+                <div className="w-36 shrink-0 sm:w-44">
+                  <SchemaChoice
+                    compact
+                    label={`${key} type`}
+                    schema={property}
+                    schemas={schemas}
+                    onChange={(schema) =>
+                      patch({ properties: { ...properties, [key]: schema } })
+                    }
+                  />
+                </div>
+                <label className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    aria-label={`${key} required`}
+                    checked={required.includes(key)}
+                    onChange={(event) =>
+                      patch({
+                        required: event.target.checked
+                          ? [...new Set([...required, key])]
+                          : required.filter((item) => item !== key),
+                      })
+                    }
+                  />
+                  Required
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  aria-label={`Remove property ${key}`}
+                  title="Remove property (Undo available)"
+                  onClick={() => {
+                    const next = { ...properties };
+                    delete next[key];
                     patch({
-                      properties: {
-                        ...properties,
-                        [key]: { ...property, description },
-                      },
-                    })
+                      properties: next,
+                      required: required.filter((item) => item !== key),
+                    });
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+              {isObject(property) && depth < 8 && (
+                <Disclosure
+                  summary={
+                    <span className="text-[13px] font-normal text-muted-foreground">
+                      {key} details
+                    </span>
                   }
-                />
-                {property.type === 'object' && (
-                  <Properties
+                  className="-mt-1 border-t-0 [&>summary]:min-h-8 [&>summary]:py-1"
+                >
+                  <TextField
+                    label={`${key} description`}
+                    value={property.description}
+                    onChange={(description) =>
+                      patch({
+                        properties: {
+                          ...properties,
+                          [key]: { ...property, description },
+                        },
+                      })
+                    }
+                  />
+                  {property.type === 'object' && (
+                    <Properties
+                      value={property}
+                      schemas={schemas}
+                      depth={depth + 1}
+                      patch={(fields) =>
+                        patch({
+                          properties: {
+                            ...properties,
+                            [key]: { ...property, ...fields },
+                          },
+                        })
+                      }
+                    />
+                  )}
+                  <SchemaDetails
                     value={property}
                     schemas={schemas}
                     depth={depth + 1}
@@ -228,32 +281,16 @@ export function Properties({
                       })
                     }
                   />
-                )}
-                <SchemaDetails
-                  value={property}
-                  schemas={schemas}
-                  depth={depth + 1}
-                  patch={(fields) =>
-                    patch({
-                      properties: {
-                        ...properties,
-                        [key]: { ...property, ...fields },
-                      },
-                    })
-                  }
-                />
-              </div>
-            </details>
-          )}
-        </div>
-      ))}
-      {!Object.keys(properties).length && (
-        <p className="muted">
-          No properties yet. Add a field such as id or name.
-        </p>
+                </Disclosure>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Hint>No properties yet. Add a field such as id or name.</Hint>
       )}
       <form
-        className="inline-add"
+        className="flex flex-col gap-1.5"
         onSubmit={(event) => {
           event.preventDefault();
           const key = name.trim();
@@ -267,26 +304,26 @@ export function Properties({
           setError('');
         }}
       >
-        <label>
+        <label htmlFor={id} className="text-sm leading-none font-medium">
           Property name
-          <input
+        </label>
+        <div className="flex gap-2">
+          <Input
+            id={id}
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="name"
             required
+            aria-invalid={Boolean(error) || undefined}
           />
-        </label>
-        <button type="submit">
-          <Plus size={16} />
-          Add property
-        </button>
+          <Button type="submit" variant="outline">
+            <Plus />
+            Add property
+          </Button>
+        </div>
+        {error && <FieldError role="alert">{error}</FieldError>}
       </form>
-      {error && (
-        <p className="error-text" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
+    </Section>
   );
 }
 export function ContentFields({
@@ -298,6 +335,7 @@ export function ContentFields({
   patch: (patch: JsonObject) => void;
   schemas: string[];
 }) {
+  const id = useId();
   const content = isObject(value.content) ? value.content : {};
   const [chosen, setChosen] = useState('');
   const [newMedia, setNewMedia] = useState('application/json');
@@ -307,10 +345,9 @@ export function ContentFields({
     : (Object.keys(content)[0] ?? '');
   const media = isObject(content[current]) ? content[current] : {};
   return (
-    <section className="component-subsection">
-      <h3>Content</h3>
+    <Section title="Content">
       {current ? (
-        <>
+        <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
           <Choice
             label="Media type"
             value={current}
@@ -326,14 +363,14 @@ export function ContentFields({
               })
             }
           />
-        </>
+        </div>
       ) : (
-        <p className="muted">
+        <Hint>
           No response body is defined. Add a media type when a body is expected.
-        </p>
+        </Hint>
       )}
       <form
-        className="inline-add"
+        className="flex flex-col gap-1.5"
         onSubmit={(event) => {
           event.preventDefault();
           if (!/^[^\s/]+\/[^\s/]+$/.test(newMedia))
@@ -347,15 +384,22 @@ export function ContentFields({
           setError('');
         }}
       >
-        <label>
+        <label htmlFor={id} className="text-sm leading-none font-medium">
           New media type
-          <input
+        </label>
+        <div className="flex gap-2">
+          <Input
+            id={id}
             value={newMedia}
             onChange={(event) => setNewMedia(event.target.value)}
             list="component-media-types"
+            aria-invalid={Boolean(error) || undefined}
           />
-        </label>
-        <button type="submit">Add media type</button>
+          <Button type="submit" variant="outline">
+            Add media type
+          </Button>
+        </div>
+        {error && <FieldError role="alert">{error}</FieldError>}
       </form>
       <datalist id="component-media-types">
         {[
@@ -367,12 +411,7 @@ export function ContentFields({
           <option key={item} value={item} />
         ))}
       </datalist>
-      {error && (
-        <p className="error-text" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
+    </Section>
   );
 }
 export function OAuthFields({
@@ -384,6 +423,7 @@ export function OAuthFields({
   value: JsonObject;
   patch: (patch: JsonObject) => void;
 }) {
+  const id = useId();
   const flows = isObject(value.flows) ? value.flows : {};
   const [selected, setSelected] = useState('authorizationCode');
   const [scopeName, setScopeName] = useState('');
@@ -397,121 +437,144 @@ export function OAuthFields({
   const update = (fields: JsonObject) =>
     patch({ flows: { ...flows, [kind]: { ...flow, ...fields } } });
   return (
-    <section className="component-subsection">
-      <h3>OAuth flows</h3>
-      <Choice
-        label="OAuth flow"
-        value={kind}
-        choices={[
-          'authorizationCode',
-          'implicit',
-          'password',
-          'clientCredentials',
-        ]}
-        onChange={(next) => {
-          setSelected(next);
-          if (next && !Object.hasOwn(flows, next))
-            patch({
-              flows: {
-                ...flows,
-                [next]: {
-                  ...(['authorizationCode', 'implicit'].includes(next)
-                    ? {
-                        authorizationUrl: 'https://example.com/oauth/authorize',
-                      }
-                    : {}),
-                  ...(next !== 'implicit'
-                    ? { tokenUrl: 'https://example.com/oauth/token' }
-                    : {}),
-                  [scopeKey]: {},
+    <>
+      <Section title="OAuth flow">
+        <Choice
+          label="OAuth flow"
+          value={kind}
+          choices={[
+            'authorizationCode',
+            'implicit',
+            'password',
+            'clientCredentials',
+          ]}
+          onChange={(next) => {
+            setSelected(next);
+            if (next && !Object.hasOwn(flows, next))
+              patch({
+                flows: {
+                  ...flows,
+                  [next]: {
+                    ...(['authorizationCode', 'implicit'].includes(next)
+                      ? {
+                          authorizationUrl:
+                            'https://example.com/oauth/authorize',
+                        }
+                      : {}),
+                    ...(next !== 'implicit'
+                      ? { tokenUrl: 'https://example.com/oauth/token' }
+                      : {}),
+                    [scopeKey]: {},
+                  },
                 },
-              },
-            });
-        }}
-      />
-      {['authorizationCode', 'implicit'].includes(kind) && (
-        <TextField
-          label="Authorization URL"
-          value={flow.authorizationUrl}
-          onChange={(authorizationUrl) => update({ authorizationUrl })}
+              });
+          }}
         />
-      )}
-      {kind !== 'implicit' && (
-        <TextField
-          label="Token URL"
-          value={flow.tokenUrl}
-          onChange={(tokenUrl) => update({ tokenUrl })}
-        />
-      )}
-      <TextField
-        label="Refresh URL (optional)"
-        value={flow.refreshUrl}
-        onChange={(refreshUrl) => update({ refreshUrl })}
-      />
-      <h3>Scopes</h3>
-      {Object.entries(scopes).map(([name, description]) => (
-        <div className="scope-row" key={name}>
-          <code>{name}</code>
+        {['authorizationCode', 'implicit'].includes(kind) && (
           <TextField
-            label={`${name} description`}
-            value={description}
-            onChange={(next) =>
-              update({ [scopeKey]: { ...scopes, [name]: next } })
-            }
+            label="Authorization URL"
+            value={flow.authorizationUrl}
+            onChange={(authorizationUrl) => update({ authorizationUrl })}
           />
-          <button
-            type="button"
-            className="icon-button danger"
-            aria-label={`Remove scope ${name}`}
-            onClick={() => {
-              const next = { ...scopes };
-              delete next[name];
-              update({ [scopeKey]: next });
-            }}
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
-      ))}
-      <form
-        className="inline-add"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const name = scopeName.trim();
-          if (!name || Object.hasOwn(scopes, name))
-            return setError('Enter a new, unique scope name.');
-          update({ [scopeKey]: { ...scopes, [name]: scopeDescription } });
-          setScopeName('');
-          setScopeDescription('');
-          setError('');
-        }}
-      >
-        <label>
-          Scope name
-          <input
-            value={scopeName}
-            onChange={(event) => setScopeName(event.target.value)}
-            required
-            placeholder="read:orders"
+        )}
+        {kind !== 'implicit' && (
+          <TextField
+            label="Token URL"
+            value={flow.tokenUrl}
+            onChange={(tokenUrl) => update({ tokenUrl })}
           />
-        </label>
-        <label>
-          Scope description
-          <input
-            value={scopeDescription}
-            onChange={(event) => setScopeDescription(event.target.value)}
-          />
-        </label>
-        <button type="submit">Add scope</button>
-      </form>
-      {error && (
-        <p className="error-text" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
+        )}
+        <TextField
+          label="Refresh URL (optional)"
+          value={flow.refreshUrl}
+          onChange={(refreshUrl) => update({ refreshUrl })}
+        />
+      </Section>
+      <Section title="Scopes" meta={Object.keys(scopes).length || undefined}>
+        {Object.entries(scopes).map(([name, description]) => (
+          <div className="flex items-end gap-2" key={name}>
+            <code className="w-32 shrink-0 truncate pb-2 font-mono text-[13px]">
+              {name}
+            </code>
+            <div className="min-w-0 flex-1">
+              <TextField
+                label={`${name} description`}
+                value={description}
+                onChange={(next) =>
+                  update({ [scopeKey]: { ...scopes, [name]: next } })
+                }
+              />
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="mb-0.5 text-muted-foreground hover:text-destructive"
+              aria-label={`Remove scope ${name}`}
+              onClick={() => {
+                const next = { ...scopes };
+                delete next[name];
+                update({ [scopeKey]: next });
+              }}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        ))}
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const name = scopeName.trim();
+            if (!name || Object.hasOwn(scopes, name))
+              return setError('Enter a new, unique scope name.');
+            update({ [scopeKey]: { ...scopes, [name]: scopeDescription } });
+            setScopeName('');
+            setScopeDescription('');
+            setError('');
+          }}
+        >
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Scope name" htmlFor={`${id}-name`} className="w-40">
+              <Input
+                id={`${id}-name`}
+                value={scopeName}
+                onChange={(event) => setScopeName(event.target.value)}
+                required
+                placeholder="read:orders"
+              />
+            </Field>
+            <Field
+              label="Scope description"
+              htmlFor={`${id}-description`}
+              className="min-w-40 flex-1"
+            >
+              <Input
+                id={`${id}-description`}
+                value={scopeDescription}
+                onChange={(event) => setScopeDescription(event.target.value)}
+              />
+            </Field>
+            <Button type="submit" variant="outline">
+              Add scope
+            </Button>
+          </div>
+          {error && <FieldError role="alert">{error}</FieldError>}
+        </form>
+      </Section>
+    </>
   );
 }
+const httpMethods = [
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'options',
+  'head',
+  'trace',
+];
 export default function ComponentFields({
   category,
   value,
@@ -528,19 +591,17 @@ export default function ComponentFields({
     category === 'parameters' && value.in === 'path' && value.required !== true;
   if (value.$ref)
     return (
-      <div className="inline-notice">
-        <strong>Referenced definition</strong>
-        <p>
-          <code>{text(value.$ref)}</code>
-        </p>
-        <p>
+      <div className="flex flex-col gap-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-sm">
+        <strong className="font-medium">Referenced definition</strong>
+        <code className="font-mono text-[13px]">{text(value.$ref)}</code>
+        <p className="text-[13px] text-muted-foreground">
           This definition points to another component. Use Advanced JSON to
           change the reference or add supported fields.
         </p>
       </div>
     );
   return (
-    <div className="component-fields">
+    <div data-slot="component-fields" className="flex flex-col gap-6">
       {category !== 'callbacks' && category !== 'securitySchemes' && (
         <TextField
           label={
@@ -560,52 +621,52 @@ export default function ComponentFields({
       )}
       {category === 'securitySchemes' && (
         <>
-          <Choice
-            label="Authentication type"
-            value={value.type}
-            choices={['http', 'apiKey', 'oauth2', 'openIdConnect']}
-            onChange={(type) => patch({ type })}
-          />
-          {value.type === 'http' && (
-            <>
+          <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
+            <Choice
+              label="Authentication type"
+              value={value.type}
+              choices={['http', 'apiKey', 'oauth2', 'openIdConnect']}
+              onChange={(type) => patch({ type })}
+            />
+            {value.type === 'http' && (
               <Choice
                 label="HTTP scheme"
                 value={value.scheme}
                 choices={['basic', 'bearer', 'digest']}
                 onChange={(scheme) => patch({ scheme })}
               />
-              {value.scheme === 'bearer' && (
-                <TextField
-                  label="Bearer format (optional)"
-                  value={value.bearerFormat}
-                  onChange={(bearerFormat) => patch({ bearerFormat })}
-                />
-              )}
-            </>
-          )}
-          {value.type === 'apiKey' && (
-            <>
+            )}
+            {value.type === 'http' && value.scheme === 'bearer' && (
               <TextField
-                label="API key name"
-                value={value.name}
-                onChange={(name) => patch({ name })}
-                hint="The header, query, or cookie name. Do not enter the secret key."
+                label="Bearer format (optional)"
+                value={value.bearerFormat}
+                onChange={(bearerFormat) => patch({ bearerFormat })}
               />
-              <Choice
-                label="API key location"
-                value={value.in}
-                choices={['header', 'query', 'cookie']}
-                onChange={(location) => patch({ in: location })}
+            )}
+            {value.type === 'apiKey' && (
+              <>
+                <TextField
+                  label="API key name"
+                  value={value.name}
+                  onChange={(name) => patch({ name })}
+                  hint="The header, query, or cookie name. Do not enter the secret key."
+                />
+                <Choice
+                  label="API key location"
+                  value={value.in}
+                  choices={['header', 'query', 'cookie']}
+                  onChange={(location) => patch({ in: location })}
+                />
+              </>
+            )}
+            {value.type === 'openIdConnect' && (
+              <TextField
+                label="OpenID discovery URL"
+                value={value.openIdConnectUrl}
+                onChange={(openIdConnectUrl) => patch({ openIdConnectUrl })}
               />
-            </>
-          )}
-          {value.type === 'openIdConnect' && (
-            <TextField
-              label="OpenID discovery URL"
-              value={value.openIdConnectUrl}
-              onChange={(openIdConnectUrl) => patch({ openIdConnectUrl })}
-            />
-          )}
+            )}
+          </div>
           {value.type === 'oauth2' && (
             <OAuthFields value={value} patch={patch} />
           )}
@@ -619,67 +680,74 @@ export default function ComponentFields({
       )}
       {category === 'schemas' && (
         <>
-          <SchemaChoice
-            label="Model type"
-            schema={value}
-            schemas={schemas}
-            onChange={(next) => patch(next)}
-          />
-          {value.type === 'array' && (
+          <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
             <SchemaChoice
-              label="Array item type"
-              schema={value.items}
+              label="Model type"
+              schema={value}
               schemas={schemas}
-              onChange={(items) => patch({ items })}
+              onChange={(next) => patch(next)}
             />
-          )}
-          {value.type === 'object' && (
-            <SchemaExampleMerge value={value} patch={patch} />
-          )}
-          <SchemaDetails value={value} schemas={schemas} patch={patch} />
+            {value.type === 'array' && (
+              <SchemaChoice
+                label="Array item type"
+                schema={value.items}
+                schemas={schemas}
+                onChange={(items) => patch({ items })}
+              />
+            )}
+          </div>
           {(value.type === 'object' || isObject(value.properties)) && (
             <Properties value={value} patch={patch} schemas={schemas} />
           )}
+          <div>
+            {value.type === 'object' && (
+              <SchemaExampleMerge value={value} patch={patch} />
+            )}
+            <SchemaDetails value={value} schemas={schemas} patch={patch} />
+          </div>
         </>
       )}
       {category === 'parameters' && (
         <>
-          <TextField
-            label="Parameter name"
-            value={value.name}
-            onChange={(name) => patch({ name })}
-          />
-          <Choice
-            label="Parameter location"
-            value={value.in}
-            choices={['query', 'path', 'header', 'cookie']}
-            onChange={(location) =>
-              patch({
-                in: location,
-                ...(location === 'path' ? { required: true } : {}),
-              })
-            }
-          />
-          <Flag
-            label="Required parameter"
-            checked={value.required === true}
-            disabled={value.in === 'path' && value.required === true}
-            invalid={invalidPathParameter}
-            describedBy={value.in === 'path' ? requiredHintId : undefined}
-            onChange={(required) => patch({ required })}
-          />
-          {value.in === 'path' && (
-            <p
-              id={requiredHintId}
-              className={
-                invalidPathParameter ? 'error-text small' : 'muted small'
+          <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
+            <TextField
+              label="Parameter name"
+              value={value.name}
+              onChange={(name) => patch({ name })}
+            />
+            <Choice
+              label="Parameter location"
+              value={value.in}
+              choices={['query', 'path', 'header', 'cookie']}
+              onChange={(location) =>
+                patch({
+                  in: location,
+                  ...(location === 'path' ? { required: true } : {}),
+                })
               }
-            >
-              {invalidPathParameter
-                ? 'This path parameter must be required. Select Required parameter to fix the definition.'
-                : 'Path parameters are always required.'}
-            </p>
-          )}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Flag
+              label="Required parameter"
+              checked={value.required === true}
+              disabled={value.in === 'path' && value.required === true}
+              invalid={invalidPathParameter}
+              describedBy={value.in === 'path' ? requiredHintId : undefined}
+              onChange={(required) => patch({ required })}
+            />
+            {value.in === 'path' &&
+              (invalidPathParameter ? (
+                <FieldError id={requiredHintId}>
+                  This path parameter must be required. Select Required
+                  parameter to fix the definition.
+                </FieldError>
+              ) : (
+                <Hint id={requiredHintId}>
+                  Path parameters are always required.
+                </Hint>
+              ))}
+          </div>
         </>
       )}
       {['parameters', 'headers'].includes(category) && (
@@ -713,15 +781,12 @@ export default function ComponentFields({
               onChange={(externalValue) => patch({ externalValue })}
             />
           ) : (
-            <div>
-              <h3>Example value</h3>
-              <pre className="component-preview">
+            <Section title="Example value">
+              <pre className="max-h-80 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-[13px]">
                 {JSON.stringify(value.value, null, 2)}
               </pre>
-              <p className="muted small">
-                Use Advanced JSON to edit the sample value.
-              </p>
-            </div>
+              <Hint>Use Advanced JSON to edit the sample value.</Hint>
+            </Section>
           )}
         </>
       )}
@@ -743,39 +808,34 @@ export default function ComponentFields({
         />
       )}
       {category === 'callbacks' && (
-        <div>
-          <h3>Callback expressions</h3>
-          {Object.entries(value)
-            .filter(([key]) => !key.startsWith('x-'))
-            .map(([expression, path]) => (
-              <div className="callback-summary" key={expression}>
-                <code>{expression}</code>
-                <p className="muted">
-                  {isObject(path)
-                    ? Object.keys(path)
-                        .filter((key) =>
-                          [
-                            'get',
-                            'post',
-                            'put',
-                            'patch',
-                            'delete',
-                            'options',
-                            'head',
-                            'trace',
-                          ].includes(key),
-                        )
-                        .map((key) => key.toUpperCase())
-                        .join(', ')
-                    : 'Path item'}
-                </p>
-              </div>
-            ))}
-          <p className="muted">
+        <Section title="Callback expressions">
+          <ul className="divide-y rounded-md border">
+            {Object.entries(value)
+              .filter(([key]) => !key.startsWith('x-'))
+              .map(([expression, path]) => (
+                <li
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-2"
+                  key={expression}
+                >
+                  <code className="min-w-0 font-mono text-[13px] break-all">
+                    {expression}
+                  </code>
+                  <span className="text-[13px] text-muted-foreground">
+                    {isObject(path)
+                      ? Object.keys(path)
+                          .filter((key) => httpMethods.includes(key))
+                          .map((key) => key.toUpperCase())
+                          .join(', ')
+                      : 'Path item'}
+                  </span>
+                </li>
+              ))}
+          </ul>
+          <Hint>
             Edit callback expressions, outgoing operations, and payloads using
             Advanced JSON.
-          </p>
-        </div>
+          </Hint>
+        </Section>
       )}
     </div>
   );

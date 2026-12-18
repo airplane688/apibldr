@@ -117,20 +117,20 @@ changes and regression tests for document mutations.
 
 ## Project structure
 
-| Path                          | Responsibility                                                     |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `src/components/`             | Visual designers, scoped editors, theme and source controls        |
-| `src/domain/`                 | Parsing, immutable document edits, import, validation, and history |
-| `src/editor/`                 | Context-aware source completions                                   |
-| `src/hooks/`                  | Theme preference and system appearance handling                    |
-| `src/examples/`               | Bundled example definitions and attribution                        |
-| `src/schemas/`                | Bundled official schemas and provenance                            |
-| `src/browser/`                | Browser adapters for local Swagger conversion                      |
-| `src/App.tsx`                 | Workspace navigation, import/export, and persistence               |
-| `src/styles.css`, `DESIGN.md` | Layout, tokens, and design conventions                             |
-| `public/`                     | Application assets and response headers                            |
-| `tests/`                      | Domain and React regression tests                                  |
-| `docs/`                       | Architecture, features, and integration configuration              |
+| Path                                               | Responsibility                                                     |
+| -------------------------------------------------- | ------------------------------------------------------------------ |
+| `src/components/`                                  | Visual designers, scoped editors, theme and source controls        |
+| `src/domain/`                                      | Parsing, immutable document edits, import, validation, and history |
+| `src/editor/`                                      | Context-aware source completions                                   |
+| `src/hooks/`                                       | Theme preference and system appearance handling                    |
+| `src/examples/`                                    | Bundled example definitions and attribution                        |
+| `src/schemas/`                                     | Bundled official schemas and provenance                            |
+| `src/browser/`                                     | Browser adapters for local Swagger conversion                      |
+| `src/App.tsx`                                      | Workspace navigation, import/export, and persistence               |
+| `src/index.css`, `src/components/ui/`, `DESIGN.md` | Tokens, shadcn/ui primitives, and design conventions               |
+| `public/`                                          | Application assets and response headers                            |
+| `tests/`                                           | Domain and React regression tests                                  |
+| `docs/`                                            | Architecture, features, and integration configuration              |
 
 ## Cloudflare deployment
 

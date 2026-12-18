@@ -10,11 +10,10 @@ import {
 } from 'react';
 import {
   Check,
-  ChevronRight,
   Code2,
-  Menu,
   Network,
   Maximize2,
+  PanelLeft,
   PencilRuler,
   Plus,
   Redo2,
@@ -24,6 +23,27 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { Button } from './components/ui/button';
+import { Input } from './components/ui/input';
+import { Kbd } from './components/ui/kbd';
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from './components/ui/native-select';
+import { Separator } from './components/ui/separator';
+import { Toggle } from './components/ui/toggle';
+import {
+  Actions,
+  Disclosure,
+  Field,
+  FieldGrid,
+  Hint,
+  Method as MethodLabel,
+  Notice,
+  PageTitle,
+  Section,
+} from './components/form';
+import { cn } from './lib/utils';
 import {
   addOperation,
   emptyDocument,
@@ -431,9 +451,18 @@ export default function App() {
       setComponentCategory('securitySchemes');
   }, [async, componentCategory]);
 
+  const viewTabs = [
+    { id: 'design', label: 'Designer', Icon: PencilRuler },
+    { id: 'graph', label: 'Graph', Icon: Network },
+    { id: 'source', label: 'Source', Icon: Code2 },
+    { id: 'validation', label: 'Validation', Icon: ShieldCheck },
+  ] as const;
+  const sidebarItem =
+    'flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 text-left text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground';
+
   return (
     <div
-      className="app-shell"
+      className="flex min-h-dvh flex-col bg-background md:h-dvh md:overflow-hidden"
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes('Files')) event.preventDefault();
       }}
@@ -493,7 +522,7 @@ export default function App() {
         />
       )}
       <a
-        className="skip-link"
+        className="sr-only z-50 rounded-md bg-background px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
         href={
           view === 'design'
             ? '#editor'
@@ -506,30 +535,52 @@ export default function App() {
       >
         Skip to editor
       </a>
-      <header className="brandbar">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2 md:h-12 md:flex-nowrap md:py-0">
         <img
           src="/apibldr-logo.png"
-          width="160"
+          width="163"
           height="40"
           alt="ApiBldr"
-          className="brand-logo"
+          className="h-5 w-auto brightness-0 dark:brightness-100"
         />
-        <div className="document-actions" aria-label="API workspace actions">
-          <button disabled={importing} onClick={() => setChoosingSpec(true)}>
+        <Separator orientation="vertical" className="hidden h-5! md:block" />
+        <div className="order-last flex min-w-0 basis-full items-baseline gap-2 md:order-none md:flex-1 md:basis-auto">
+          <h1 className="truncate text-sm font-semibold">
+            {document.info.title || 'Untitled API'}
+          </h1>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {specLabel(document)}
+          </span>
+        </div>
+        <div
+          className="flex items-center gap-1"
+          aria-label="API workspace actions"
+        >
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={importing}
+            onClick={() => setChoosingSpec(true)}
+          >
             New API
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={importing || !!recoveryError}
             onClick={() => setShowExamples(true)}
           >
             Examples
-          </button>
+          </Button>
         </div>
-        <div className="brand-actions">
+        <Separator orientation="vertical" className="hidden h-5! md:block" />
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
           <ThemePicker value={theme.preference} onChange={theme.chooseTheme} />
           <HeaderLinks />
-          <button
-            className="icon-button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="hidden sm:inline-flex"
             aria-label="Toggle fullscreen"
             title="Toggle fullscreen"
             onClick={async () => {
@@ -549,149 +600,128 @@ export default function App() {
               }
             }}
           >
-            <Maximize2 size={19} />
-          </button>
+            <Maximize2 />
+          </Button>
         </div>
       </header>
-      <div className="application-body">
-        <nav className="app-rail" aria-label="Workspace views">
-          <div className="rail-section rail-toggle">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 md:h-11 md:flex-nowrap md:py-0">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={
+            view === 'design' && navigationOpen
+              ? 'Hide navigation'
+              : 'Show navigation'
+          }
+          aria-expanded={view === 'design' && navigationOpen}
+          onClick={() => {
+            if (view !== 'design') {
+              setView('design');
+              setNavigationOpen(true);
+            } else setNavigationOpen(!navigationOpen);
+          }}
+        >
+          <PanelLeft />
+        </Button>
+        <nav
+          aria-label="Workspace views"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto"
+        >
+          {viewTabs.map(({ id, label, Icon }) => (
             <button
-              className="icon-button"
-              aria-label={
-                view === 'design' && navigationOpen
-                  ? 'Hide navigation'
-                  : 'Show navigation'
-              }
-              aria-expanded={view === 'design' && navigationOpen}
+              key={id}
+              aria-label={label}
+              aria-current={view === id ? 'page' : undefined}
               onClick={() => {
-                if (view !== 'design') {
-                  setView('design');
-                  setNavigationOpen(true);
-                } else setNavigationOpen(!navigationOpen);
+                if (id === 'graph') setGraphVisited(true);
+                setView(id);
               }}
+              className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4"
             >
-              <Menu size={21} />
-            </button>
-          </div>
-          <div className="rail-section">
-            <button
-              aria-label="Designer"
-              aria-current={view === 'design' ? 'page' : undefined}
-              onClick={() => setView('design')}
-            >
-              <PencilRuler size={23} />
-              <span>Designer</span>
-            </button>
-          </div>
-          <div className="rail-section">
-            <button
-              aria-label="Graph"
-              aria-current={view === 'graph' ? 'page' : undefined}
-              onClick={() => {
-                setGraphVisited(true);
-                setView('graph');
-              }}
-            >
-              <Network size={23} />
-              <span>Graph</span>
-            </button>
-          </div>
-          <div className="rail-section">
-            <button
-              aria-label="Source"
-              aria-current={view === 'source' ? 'page' : undefined}
-              onClick={() => setView('source')}
-            >
-              <Code2 size={23} />
-              <span>Source</span>
-              {dirty && (
+              <Icon aria-hidden="true" />
+              <span className="hidden sm:inline">{label}</span>
+              {id === 'source' && dirty && (
                 <span
-                  className="draft-dot"
+                  className="size-1.5 rounded-full bg-warning"
                   aria-label="Unapplied source changes"
                 />
               )}
             </button>
-          </div>
-          <div className="rail-section">
-            <button
-              aria-label="Validation"
-              aria-current={view === 'validation' ? 'page' : undefined}
-              onClick={() => setView('validation')}
-            >
-              <ShieldCheck size={23} />
-              <span>Validation</span>
-            </button>
-          </div>
+          ))}
         </nav>
-        <div className="application-main">
-          <header className="topbar">
-            <div className="page-heading">
-              <h1>{document.info.title || 'Untitled API'}</h1>
-              <span className="spec-label">{specLabel(document)}</span>
-            </div>
-            <div className="toolbar">
-              <span className="save-status" role="status">
-                {saved && !recoveryError ? 'Saved' : 'Not saved'}
-              </span>
-              <button
-                className="icon-button"
-                disabled={!history.past.length || importing}
-                aria-label="Undo"
-                title="Undo"
-                onClick={() => {
-                  dispatch({ type: 'undo' });
-                  setError('');
-                  setNotice('Previous edit restored.');
-                }}
-              >
-                <Undo2 size={17} />
-              </button>
-              <button
-                className="icon-button"
-                disabled={!history.future.length || importing}
-                aria-label="Redo"
-                title="Redo"
-                onClick={() => {
-                  dispatch({ type: 'redo' });
-                  setError('');
-                  setNotice('Edit reapplied.');
-                }}
-              >
-                <Redo2 size={17} />
-              </button>
-              <button
-                className="import-button"
-                disabled={importing}
-                onClick={() => {
-                  setError('');
-                  setShowImport(true);
-                }}
-              >
-                <Upload size={16} /> {importing ? 'Importing…' : 'Import'}
-              </button>
-              <ExportMenu
-                disabled={importing}
-                primary={
-                  !(
-                    view === 'graph' ||
-                    (dirty && view === 'source') ||
-                    (view === 'design' && (showingComponents || adding))
-                  )
-                }
-                onExport={exportDocument}
-              />
-            </div>
-          </header>
-          {theme.error && (
-            <div className="banner" role="status">
-              {theme.error}
-            </div>
-          )}
+        <div className="ml-auto flex items-center gap-1">
+          <span
+            className="mr-2 hidden text-xs text-muted-foreground lg:inline"
+            role="status"
+          >
+            {saved && !recoveryError ? 'Saved' : 'Not saved'}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={!history.past.length || importing}
+            aria-label="Undo"
+            title="Undo"
+            onClick={() => {
+              dispatch({ type: 'undo' });
+              setError('');
+              setNotice('Previous edit restored.');
+            }}
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={!history.future.length || importing}
+            aria-label="Redo"
+            title="Redo"
+            onClick={() => {
+              dispatch({ type: 'redo' });
+              setError('');
+              setNotice('Edit reapplied.');
+            }}
+          >
+            <Redo2 />
+          </Button>
+          <Separator orientation="vertical" className="mx-1 h-5!" />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={importing}
+            onClick={() => {
+              setError('');
+              setShowImport(true);
+            }}
+          >
+            <Upload /> {importing ? 'Importing…' : 'Import'}
+          </Button>
+          <ExportMenu
+            disabled={importing}
+            primary={
+              !(
+                view === 'graph' ||
+                (dirty && view === 'source') ||
+                (view === 'design' && (showingComponents || adding))
+              )
+            }
+            onExport={exportDocument}
+          />
+        </div>
+      </div>
+      {(theme.error ||
+        recoveryError ||
+        storageError ||
+        !online ||
+        (error && !showImport)) && (
+        <div className="flex shrink-0 flex-col gap-2 border-b px-4 py-2">
+          {theme.error && <Notice role="status">{theme.error}</Notice>}
           {recoveryError && (
-            <div className="banner error" role="alert">
-              <span>{recoveryError}</span>
-              <button
+            <Notice tone="error" role="alert">
+              <span className="flex-1">{recoveryError}</span>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   try {
                     download(
@@ -707,8 +737,10 @@ export default function App() {
                 }}
               >
                 Download saved data
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   if (
                     window.confirm(
@@ -719,724 +751,779 @@ export default function App() {
                 }}
               >
                 Start a fresh draft
-              </button>
-            </div>
+              </Button>
+            </Notice>
           )}
           {storageError && (
-            <div className="banner error" role="alert">
-              <span>{storageError}</span>
-              <button onClick={() => persist(workspace)}>Retry saving</button>
-              <button
+            <Notice tone="error" role="alert">
+              <span className="flex-1">{storageError}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => persist(workspace)}
+              >
+                Retry saving
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   download(source, `apibldr-draft.${format}`, 'text/plain')
                 }
               >
                 Download draft
-              </button>
-            </div>
+              </Button>
+            </Notice>
           )}
           {!online && (
-            <div className="banner">
+            <Notice>
               You’re offline. You can keep editing, importing, and exporting in
               this open tab.
-            </div>
+            </Notice>
           )}
           {error && !showImport && (
-            <div className="banner error" role="alert">
-              <span>{error}</span>
-              <button
-                className="icon-button"
+            <Notice tone="error" role="alert">
+              <span className="flex-1">{error}</span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 aria-label="Dismiss error"
                 onClick={() => setError('')}
               >
-                <X size={16} />
-              </button>
-            </div>
+                <X />
+              </Button>
+            </Notice>
           )}
+        </div>
+      )}
 
-          <div
-            className={`workspace ${view !== 'design' || !navigationOpen ? 'workspace-wide' : ''}`}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        {view === 'design' && navigationOpen && (
+          <aside
+            className="flex shrink-0 flex-col border-b bg-sidebar md:w-64 md:border-r md:border-b-0 lg:w-72"
+            aria-label="API navigation"
           >
-            {view === 'design' && navigationOpen && (
-              <aside className="sidebar" aria-label="API navigation">
-                <div className="navigation-tabs" aria-label="Designer sections">
-                  {(['general', 'paths', 'components'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      aria-pressed={navTab === tab}
-                      onClick={() => {
-                        setNavTab(tab);
+            <div className="p-2">
+              <div
+                className="grid h-8 grid-cols-3 rounded-lg bg-muted p-[3px]"
+                aria-label="Designer sections"
+              >
+                {(['general', 'paths', 'components'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    aria-pressed={navTab === tab}
+                    onClick={() => {
+                      setNavTab(tab);
+                      setAdding(false);
+                      if (tab === 'general') {
+                        setGeneralSection('details');
+                        setSelected(null);
                         setAdding(false);
-                        if (tab === 'general') {
-                          setGeneralSection('details');
-                          setSelected(null);
-                          setAdding(false);
-                        }
+                      }
+                    }}
+                    className="rounded-md text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-input/40"
+                  >
+                    {tab === 'paths' && async
+                      ? 'Channels'
+                      : tab[0].toUpperCase() + tab.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex max-h-72 min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-3 md:max-h-none">
+              {navTab === 'general' &&
+                (
+                  [
+                    ['details', 'Details', null],
+                    ['security', 'Security', null],
+                    ['documentation', 'Documentation', null],
+                    ['servers', 'Servers', serverCount],
+                    ['tags', 'Tags', tagCount],
+                  ] as const
+                ).map(([section, label, count]) => {
+                  const current =
+                    generalSection === section &&
+                    (section !== 'details' || (!operation && !adding));
+                  return (
+                    <button
+                      key={section}
+                      className={sidebarItem}
+                      aria-current={current ? 'page' : undefined}
+                      onClick={() => {
+                        setGeneralSection(section);
+                        setSelected(null);
+                        setAdding(false);
                       }}
                     >
-                      {tab === 'paths' && async
-                        ? 'Channels'
-                        : tab[0].toUpperCase() + tab.slice(1)}
-                    </button>
-                  ))}
-                </div>
-                <div className="sidebar-content">
-                  {navTab === 'general' && (
-                    <>
-                      {(
-                        [
-                          ['details', 'Details', null],
-                          ['security', 'Security', null],
-                          ['documentation', 'Documentation', null],
-                          ['servers', 'Servers', serverCount],
-                          ['tags', 'Tags', tagCount],
-                        ] as const
-                      ).map(([section, label, count]) => {
-                        const current =
-                          generalSection === section &&
-                          (section !== 'details' || (!operation && !adding));
-                        return (
-                          <button
-                            key={section}
-                            className={`section-nav ${current ? 'selected' : ''}`}
-                            aria-current={current ? 'page' : undefined}
-                            onClick={() => {
-                              setGeneralSection(section);
-                              setSelected(null);
-                              setAdding(false);
-                            }}
-                          >
-                            {label}
-                            {count !== null && (
-                              <span className="section-count">{count}</span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </>
-                  )}
-                  {navTab === 'paths' && !async && (
-                    <>
-                      <h2 className="sidebar-heading">
-                        Operations
-                        <span className="section-count">
-                          {operations.length}
+                      {label}
+                      {count !== null && (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {count}
                         </span>
-                      </h2>
-                      <label className="search-field">
-                        <Search size={15} />
-                        <span className="sr-only">Find an operation</span>
-                        <input
-                          value={query}
-                          placeholder="Find an operation…"
-                          onChange={(event) => setQuery(event.target.value)}
-                        />
-                      </label>
-                      <nav className="operation-list" aria-label="Operations">
-                        {filtered.map((item) => (
-                          <button
-                            className={`nav-item ${selected === `${item.method} ${item.path}` ? 'selected' : ''}`}
-                            aria-current={
-                              selected === `${item.method} ${item.path}`
-                                ? 'page'
-                                : undefined
-                            }
-                            title={`${item.method.toUpperCase()} ${item.path}${text(item.value.summary) ? ` — ${text(item.value.summary)}` : ''}`}
-                            key={`${item.method} ${item.path}`}
-                            onClick={() => {
-                              setSelected(`${item.method} ${item.path}`);
-                              setAdding(false);
-                            }}
-                          >
-                            <span className={`method ${item.method}`}>
-                              {item.method}
-                            </span>{' '}
-                            <code>{item.path}</code>
-                          </button>
-                        ))}
-                      </nav>
-                      {!operations.length && (
-                        <p className="sidebar-hint">No operations yet.</p>
                       )}
-                      {operations.length > 0 && !filtered.length && (
-                        <div className="sidebar-hint">
-                          No matching operations.
-                          <button
-                            className="text-button"
-                            onClick={() => setQuery('')}
-                          >
-                            Clear search
-                          </button>
-                        </div>
-                      )}
-                      <button
-                        className="add-operation"
-                        disabled={locked}
-                        onClick={startOperation}
-                      >
-                        <Plus size={16} /> Add operation
-                      </button>
-                    </>
-                  )}
-                  {navTab === 'paths' && async && (
-                    <>
-                      <h2 className="sidebar-heading">
-                        Channels
-                        <span className="section-count">
-                          {Object.keys(document.channels ?? {}).length}
-                        </span>
-                      </h2>
-                      <nav
-                        className="operation-list"
-                        aria-label="Channel navigation"
-                      >
-                        {Object.keys(document.channels ?? {}).map((name) => (
-                          <button
-                            key={name}
-                            className={`nav-item ${selected === `channel ${name}` ? 'selected' : ''}`}
-                            onClick={() => setSelected(`channel ${name}`)}
-                          >
-                            <code>{name}</code>
-                          </button>
-                        ))}
-                      </nav>
-                    </>
-                  )}
-                  {navTab === 'components' && (
-                    <>
-                      {(async
-                        ? asyncComponentCategories
-                        : componentCategories
-                      ).map((key) => (
-                        <button
-                          className={`section-nav ${componentCategory === key ? 'selected' : ''}`}
-                          key={key}
-                          aria-current={
-                            componentCategory === key ? 'page' : undefined
-                          }
-                          onClick={() => {
-                            setComponentCategory(key);
-                            setAdding(false);
-                          }}
-                        >
-                          {componentCatalog[key].title}
-                          <span className="section-count">
-                            {isObject(components[key])
-                              ? Object.keys(components[key]).length
-                              : 0}
-                          </span>
-                        </button>
-                      ))}
-                    </>
-                  )}
-                  {locked && (
-                    <p className="sidebar-hint">
-                      {dirty
-                        ? 'Apply your source changes to continue visual editing.'
-                        : 'Import is in progress.'}
-                    </p>
-                  )}
-                </div>
-              </aside>
-            )}
-
-            <div className="editor-area">
-              {graphVisited && (
-                <div hidden={view !== 'graph'}>
-                  <ApiGraph
-                    document={document}
-                    dirty={dirty}
-                    onOpen={openGraphTarget}
-                    onSource={() => setView('source')}
-                  />
-                </div>
-              )}
-              <main
-                id="editor"
-                tabIndex={-1}
-                className="visual-editor"
-                hidden={view !== 'design'}
-              >
-                {dirty && (
-                  <div className="inline-notice">
-                    Your source has unapplied changes.{' '}
-                    <button
-                      className="text-button"
-                      onClick={() => setView('source')}
-                    >
-                      Open Source to apply them
                     </button>
-                  </div>
-                )}
-                <fieldset disabled={locked} className="editor-fieldset">
-                  {showingComponents ? (
-                    <ComponentWorkspace
-                      key={`${componentCategory}:${graphComponent}:${graphNavigationId}`}
-                      initialSelected={graphComponent}
-                      category={componentCategory}
-                      document={document}
-                      onChange={updateDocument}
-                    />
-                  ) : navTab === 'general' && generalSection !== 'details' ? (
-                    <GeneralSettings
-                      key={generalSection}
-                      section={generalSection}
-                      onNavigate={setGeneralSection}
-                      document={document}
-                      onChange={updateDocument}
-                    />
-                  ) : async && navTab === 'paths' ? (
-                    <AsyncChannels
-                      selectedChannel={
-                        selected?.startsWith('channel ')
-                          ? selected.slice(8)
-                          : undefined
-                      }
-                      onSelectChannel={(name) => setSelected(`channel ${name}`)}
-                      document={document}
-                      onChange={updateDocument}
-                    />
-                  ) : selected?.startsWith('path ') && !adding ? (
-                    <>
-                      <h2>{selected.slice(5)}</h2>
-                      <PathSettings
-                        key={selected}
-                        document={document}
-                        path={selected.slice(5)}
-                        onChange={updateDocument}
-                        onRename={(path) =>
-                          setSelected(path ? `path ${path}` : null)
-                        }
-                        expanded
+                  );
+                })}
+              {navTab === 'paths' && !async && (
+                <>
+                  <div className="flex items-center gap-1">
+                    <label className="relative flex-1">
+                      <Search
+                        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
                       />
-                    </>
-                  ) : adding ? (
-                    <>
-                      <h2 className="content-title">Add an operation</h2>
-                      <form onSubmit={createOperation} className="form-section">
-                        <label>
-                          HTTP method
-                          <select name="method">
+                      <span className="sr-only">Find an operation</span>
+                      <Input
+                        value={query}
+                        placeholder={`Find among ${operations.length} operations`}
+                        className="bg-background pl-8"
+                        onChange={(event) => setQuery(event.target.value)}
+                      />
+                    </label>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Add operation"
+                      title="Add operation"
+                      disabled={locked}
+                      onClick={startOperation}
+                    >
+                      <Plus />
+                    </Button>
+                  </div>
+                  <nav
+                    className="mt-1 flex flex-col gap-px"
+                    aria-label="Operations"
+                  >
+                    {filtered.map((item) => (
+                      <button
+                        className={cn(sidebarItem, 'justify-start')}
+                        aria-current={
+                          selected === `${item.method} ${item.path}`
+                            ? 'page'
+                            : undefined
+                        }
+                        title={`${item.method.toUpperCase()} ${item.path}${text(item.value.summary) ? ` — ${text(item.value.summary)}` : ''}`}
+                        key={`${item.method} ${item.path}`}
+                        onClick={() => {
+                          setSelected(`${item.method} ${item.path}`);
+                          setAdding(false);
+                        }}
+                      >
+                        <MethodLabel method={item.method} className="w-12" />{' '}
+                        <code className="truncate text-xs">{item.path}</code>
+                      </button>
+                    ))}
+                  </nav>
+                  {!operations.length && (
+                    <Hint className="px-2 py-2">No operations yet.</Hint>
+                  )}
+                  {operations.length > 0 && !filtered.length && (
+                    <Hint className="flex items-center gap-2 px-2 py-2">
+                      No matching operations.
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto px-0"
+                        onClick={() => setQuery('')}
+                      >
+                        Clear search
+                      </Button>
+                    </Hint>
+                  )}
+                </>
+              )}
+              {navTab === 'paths' && async && (
+                <>
+                  <h2 className="flex items-center justify-between px-2 pt-1 pb-1 text-xs font-medium text-muted-foreground">
+                    Channels
+                    <span className="tabular-nums">
+                      {Object.keys(document.channels ?? {}).length}
+                    </span>
+                  </h2>
+                  <nav
+                    className="flex flex-col gap-px"
+                    aria-label="Channel navigation"
+                  >
+                    {Object.keys(document.channels ?? {}).map((name) => (
+                      <button
+                        key={name}
+                        className={cn(sidebarItem, 'justify-start')}
+                        aria-current={
+                          selected === `channel ${name}` ? 'page' : undefined
+                        }
+                        onClick={() => setSelected(`channel ${name}`)}
+                      >
+                        <code className="truncate text-xs">{name}</code>
+                      </button>
+                    ))}
+                  </nav>
+                </>
+              )}
+              {navTab === 'components' &&
+                (async ? asyncComponentCategories : componentCategories).map(
+                  (key) => (
+                    <button
+                      className={sidebarItem}
+                      key={key}
+                      aria-current={
+                        componentCategory === key ? 'page' : undefined
+                      }
+                      onClick={() => {
+                        setComponentCategory(key);
+                        setAdding(false);
+                      }}
+                    >
+                      {componentCatalog[key].title}
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {isObject(components[key])
+                          ? Object.keys(components[key]).length
+                          : 0}
+                      </span>
+                    </button>
+                  ),
+                )}
+              {locked && (
+                <Hint className="px-2 py-2">
+                  {dirty
+                    ? 'Apply your source changes to continue visual editing.'
+                    : 'Import is in progress.'}
+                </Hint>
+              )}
+            </div>
+          </aside>
+        )}
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:overflow-auto">
+          {graphVisited && (
+            <div hidden={view !== 'graph'} className="flex min-h-0 flex-1">
+              <ApiGraph
+                document={document}
+                dirty={dirty}
+                onOpen={openGraphTarget}
+                onSource={() => setView('source')}
+              />
+            </div>
+          )}
+          <main
+            id="editor"
+            tabIndex={-1}
+            className="flex-1 px-4 py-6 outline-none md:px-8 md:py-8"
+            hidden={view !== 'design'}
+          >
+            <div
+              className={cn(
+                'flex flex-col gap-6',
+                !showingComponents && 'max-w-3xl',
+              )}
+            >
+              {dirty && (
+                <Notice tone="warning">
+                  Your source has unapplied changes.
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0"
+                    onClick={() => setView('source')}
+                  >
+                    Open Source to apply them
+                  </Button>
+                </Notice>
+              )}
+              {diagnostics.length > 0 && (
+                <Notice tone="warning" className="justify-between">
+                  <span>
+                    {diagnostics.length} issue
+                    {diagnostics.length === 1 ? '' : 's'} found
+                  </span>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0"
+                    onClick={() => setView('validation')}
+                  >
+                    Review in Validation
+                  </Button>
+                </Notice>
+              )}
+              <fieldset
+                disabled={locked}
+                className="m-0 flex min-w-0 flex-col gap-8 border-0 p-0 disabled:opacity-60"
+              >
+                {showingComponents ? (
+                  <ComponentWorkspace
+                    key={`${componentCategory}:${graphComponent}:${graphNavigationId}`}
+                    initialSelected={graphComponent}
+                    category={componentCategory}
+                    document={document}
+                    onChange={updateDocument}
+                  />
+                ) : navTab === 'general' && generalSection !== 'details' ? (
+                  <GeneralSettings
+                    key={generalSection}
+                    section={generalSection}
+                    onNavigate={setGeneralSection}
+                    document={document}
+                    onChange={updateDocument}
+                  />
+                ) : async && navTab === 'paths' ? (
+                  <AsyncChannels
+                    selectedChannel={
+                      selected?.startsWith('channel ')
+                        ? selected.slice(8)
+                        : undefined
+                    }
+                    onSelectChannel={(name) => setSelected(`channel ${name}`)}
+                    document={document}
+                    onChange={updateDocument}
+                  />
+                ) : selected?.startsWith('path ') && !adding ? (
+                  <>
+                    <PageTitle className="font-mono">
+                      {selected.slice(5)}
+                    </PageTitle>
+                    <PathSettings
+                      key={selected}
+                      document={document}
+                      path={selected.slice(5)}
+                      onChange={updateDocument}
+                      onRename={(path) =>
+                        setSelected(path ? `path ${path}` : null)
+                      }
+                      expanded
+                    />
+                  </>
+                ) : adding ? (
+                  <>
+                    <PageTitle>Add an operation</PageTitle>
+                    <form
+                      onSubmit={createOperation}
+                      className="flex flex-col gap-4"
+                    >
+                      <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+                        <Field label="HTTP method" htmlFor="new-method">
+                          <NativeSelect id="new-method" name="method">
                             {methods.map((method) => (
-                              <option key={method} value={method}>
+                              <NativeSelectOption key={method} value={method}>
                                 {method.toUpperCase()}
-                              </option>
+                              </NativeSelectOption>
                             ))}
-                          </select>
-                        </label>
-                        <label>
-                          Path
-                          <input
+                          </NativeSelect>
+                        </Field>
+                        <Field
+                          label="Path"
+                          htmlFor="new-path"
+                          hintId="path-hint"
+                          hint={
+                            <>
+                              Wrap path parameters in braces, for example{' '}
+                              <code>{'{id}'}</code>.
+                            </>
+                          }
+                        >
+                          <Input
+                            id="new-path"
                             name="path"
                             list="path-suggestions"
                             autoComplete="off"
                             autoFocus
+                            className="font-mono"
                             placeholder="/resources/{id}"
                             required
                             aria-describedby="path-hint"
                           />
-                        </label>
-                        <datalist id="path-suggestions">
-                          {suggestPaths(document).map((path) => (
-                            <option key={path} value={path} />
-                          ))}
-                        </datalist>
-                        <p id="path-hint" className="muted small">
-                          Wrap path parameters in braces, for example{' '}
-                          <code>{'{id}'}</code>.
-                        </p>
-                        <div className="form-actions">
-                          <button
-                            type="button"
-                            onClick={() => setAdding(false)}
-                          >
-                            Cancel
-                          </button>
-                          <button type="submit" className="primary">
-                            <Plus size={15} /> Add operation
-                          </button>
-                        </div>
-                      </form>
-                    </>
-                  ) : operation ? (
-                    <>
-                      <OperationEditor
-                        key={selected}
-                        operation={operation}
-                        document={document}
-                        onOpenSource={() =>
-                          openSourceSection(
-                            `parameters and schemas for ${operation.method.toUpperCase()} ${operation.path}`,
-                          )
-                        }
-                        suggestedId={suggestOperationId(operation, document)}
-                        onPatch={(patch) =>
-                          updateDocument(
-                            patchOperation(document, operation, patch),
-                          )
-                        }
-                        onDelete={() => {
-                          updateDocument(
-                            removeOperation(document, operation),
-                            'Operation removed. Use Undo to restore it.',
-                          );
-                          setSelected(null);
-                        }}
-                      />
-                      <PathSettings
-                        key={operation.path}
-                        document={document}
-                        path={operation.path}
-                        onChange={updateDocument}
-                        onRename={(path) =>
-                          setSelected(`${operation.method} ${path}`)
-                        }
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <h2 className="content-title">Details</h2>
-                      <section className="metadata-form">
-                        <div className="metadata-row">
-                          <label>
-                            <span className="field-caption">Title</span>
-                            <div>
-                              <input
-                                aria-label="API title"
-                                required
-                                aria-invalid={titleError || undefined}
-                                aria-describedby={
-                                  titleError ? 'api-title-hint' : undefined
+                        </Field>
+                      </div>
+                      <datalist id="path-suggestions">
+                        {suggestPaths(document).map((path) => (
+                          <option key={path} value={path} />
+                        ))}
+                      </datalist>
+                      <Actions>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setAdding(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit">
+                          <Plus /> Add operation
+                        </Button>
+                      </Actions>
+                    </form>
+                  </>
+                ) : operation ? (
+                  <>
+                    <OperationEditor
+                      key={selected}
+                      operation={operation}
+                      document={document}
+                      onOpenSource={() =>
+                        openSourceSection(
+                          `parameters and schemas for ${operation.method.toUpperCase()} ${operation.path}`,
+                        )
+                      }
+                      suggestedId={suggestOperationId(operation, document)}
+                      onPatch={(patch) =>
+                        updateDocument(
+                          patchOperation(document, operation, patch),
+                        )
+                      }
+                      onDelete={() => {
+                        updateDocument(
+                          removeOperation(document, operation),
+                          'Operation removed. Use Undo to restore it.',
+                        );
+                        setSelected(null);
+                      }}
+                    />
+                    <PathSettings
+                      key={operation.path}
+                      document={document}
+                      path={operation.path}
+                      onChange={updateDocument}
+                      onRename={(path) =>
+                        setSelected(`${operation.method} ${path}`)
+                      }
+                    />
+                  </>
+                ) : (
+                  <>
+                    <PageTitle>Details</PageTitle>
+                    <div className="flex flex-col gap-6">
+                      <div className="grid gap-4 sm:grid-cols-[1fr_12rem] sm:gap-x-6">
+                        <Field
+                          label="Title"
+                          htmlFor="api-title"
+                          error={titleError && 'Enter a title.'}
+                          errorId="api-title-hint"
+                        >
+                          <Input
+                            id="api-title"
+                            aria-label="API title"
+                            required
+                            aria-invalid={titleError || undefined}
+                            aria-describedby={
+                              titleError ? 'api-title-hint' : undefined
+                            }
+                            onBlur={() =>
+                              setTouchedInfo((current) => ({
+                                ...current,
+                                title: true,
+                              }))
+                            }
+                            value={document.info.title}
+                            onChange={(event) =>
+                              updateDocument({
+                                ...document,
+                                info: {
+                                  ...document.info,
+                                  title: event.target.value,
+                                },
+                              })
+                            }
+                          />
+                        </Field>
+                        <Field
+                          label="Version"
+                          htmlFor="api-version"
+                          error={
+                            versionError &&
+                            'Enter a version, for example 1.0.0.'
+                          }
+                          errorId="api-version-hint"
+                        >
+                          <Input
+                            id="api-version"
+                            aria-label="API version"
+                            required
+                            aria-invalid={versionError || undefined}
+                            aria-describedby={
+                              versionError ? 'api-version-hint' : undefined
+                            }
+                            onBlur={() =>
+                              setTouchedInfo((current) => ({
+                                ...current,
+                                version: true,
+                              }))
+                            }
+                            className="font-mono"
+                            value={document.info.version}
+                            onChange={(event) =>
+                              updateDocument({
+                                ...document,
+                                info: {
+                                  ...document.info,
+                                  version: event.target.value,
+                                },
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+                      <Field
+                        label="Description"
+                        htmlFor="api-description"
+                        optional
+                        hint="Markdown"
+                        hintId="api-description-hint"
+                      >
+                        <MarkdownInput
+                          id="api-description"
+                          label="API description"
+                          describedBy="api-description-hint"
+                          placeholder="Describe your API…"
+                          value={text(document.info.description)}
+                          onChange={(description) =>
+                            updateDocument({
+                              ...document,
+                              info: { ...document.info, description },
+                            })
+                          }
+                        />
+                      </Field>
+                      <Disclosure
+                        summary="More details"
+                        meta="Terms of service, logo"
+                        open={Boolean(document.info.termsOfService || logo.url)}
+                      >
+                        <FieldGrid>
+                          {async && (
+                            <>
+                              <TextField
+                                label="Application identifier (optional)"
+                                value={document.id}
+                                hint="A globally unique identifier, for example urn:example:orders."
+                                onChange={(id) =>
+                                  updateDocument({ ...document, id })
                                 }
-                                onBlur={() =>
-                                  setTouchedInfo((current) => ({
-                                    ...current,
-                                    title: true,
-                                  }))
-                                }
-                                value={document.info.title}
-                                onChange={(event) =>
+                              />
+                              <TextField
+                                label="Default content type (optional)"
+                                value={document.defaultContentType}
+                                onChange={(defaultContentType) =>
                                   updateDocument({
                                     ...document,
-                                    info: {
-                                      ...document.info,
-                                      title: event.target.value,
-                                    },
+                                    defaultContentType,
                                   })
                                 }
                               />
-                              {titleError && (
-                                <small
-                                  id="api-title-hint"
-                                  className="field-error"
-                                  role="alert"
-                                >
-                                  Enter a title.
-                                </small>
-                              )}
-                            </div>
-                          </label>
-                          <label>
-                            <span className="field-caption">Version</span>
-                            <div>
-                              <input
-                                aria-label="API version"
-                                required
-                                aria-invalid={versionError || undefined}
-                                aria-describedby={
-                                  versionError ? 'api-version-hint' : undefined
-                                }
-                                onBlur={() =>
-                                  setTouchedInfo((current) => ({
-                                    ...current,
-                                    version: true,
-                                  }))
-                                }
-                                className="mono"
-                                value={document.info.version}
-                                onChange={(event) =>
-                                  updateDocument({
-                                    ...document,
-                                    info: {
-                                      ...document.info,
-                                      version: event.target.value,
-                                    },
-                                  })
-                                }
-                              />
-                              {versionError && (
-                                <small
-                                  id="api-version-hint"
-                                  className="field-error"
-                                  role="alert"
-                                >
-                                  Enter a version, for example 1.0.0.
-                                </small>
-                              )}
-                            </div>
-                          </label>
-                        </div>
-                        <div className="description-field">
-                          <label
-                            htmlFor="api-description"
-                            className="field-caption"
+                            </>
+                          )}
+                          <Field
+                            label="Terms of service"
+                            htmlFor="api-terms"
+                            optional
                           >
-                            Description <span>(optional)</span>
-                          </label>
-                          <div>
-                            <MarkdownInput
-                              id="api-description"
-                              label="API description"
-                              describedBy="api-description-hint"
-                              placeholder="Describe your API…"
-                              value={text(document.info.description)}
-                              onChange={(description) =>
+                            <Input
+                              id="api-terms"
+                              aria-label="Terms of service"
+                              type="url"
+                              placeholder="https://example.com/terms"
+                              value={text(document.info.termsOfService)}
+                              onChange={(event) =>
                                 updateDocument({
                                   ...document,
-                                  info: { ...document.info, description },
+                                  info: {
+                                    ...document.info,
+                                    termsOfService: event.target.value,
+                                  },
                                 })
                               }
                             />
-                            <small id="api-description-hint">Markdown</small>
-                          </div>
-                        </div>
-                        <details
-                          className="advanced-details"
-                          open={
-                            Boolean(document.info.termsOfService || logo.url) ||
-                            undefined
-                          }
-                        >
-                          <summary>
-                            More details <span>Terms of service, logo</span>
-                          </summary>
-                          <div className="advanced-fields">
-                            {async && (
-                              <>
-                                <TextField
-                                  label="Application identifier (optional)"
-                                  value={document.id}
-                                  hint="A globally unique identifier, for example urn:example:orders."
-                                  onChange={(id) =>
-                                    updateDocument({ ...document, id })
-                                  }
-                                />
-                                <TextField
-                                  label="Default content type (optional)"
-                                  value={document.defaultContentType}
-                                  onChange={(defaultContentType) =>
-                                    updateDocument({
-                                      ...document,
-                                      defaultContentType,
-                                    })
-                                  }
-                                />
-                              </>
-                            )}
-                            <label>
-                              <span className="field-caption">
-                                Terms of service <span>(optional)</span>
-                              </span>
-                              <div>
-                                <input
-                                  aria-label="Terms of service"
-                                  type="url"
-                                  placeholder="https://example.com/terms"
-                                  value={text(document.info.termsOfService)}
-                                  onChange={(event) =>
-                                    updateDocument({
-                                      ...document,
-                                      info: {
-                                        ...document.info,
-                                        termsOfService: event.target.value,
-                                      },
-                                    })
-                                  }
-                                />
-                              </div>
-                            </label>
-                            <label>
-                              <span className="field-caption">
-                                Logo URL <span>(optional)</span>
-                              </span>
-                              <div>
-                                <input
-                                  aria-label="Logo URL"
-                                  type="url"
-                                  placeholder="https://example.com/logo.png"
-                                  value={text(logo.url)}
-                                  onChange={(event) =>
-                                    updateDocument({
-                                      ...document,
-                                      info: {
-                                        ...document.info,
-                                        'x-logo': {
-                                          ...logo,
-                                          url: event.target.value,
-                                        },
-                                      },
-                                    })
-                                  }
-                                />
-                              </div>
-                            </label>
-                          </div>
-                        </details>
-                      </section>
-                      <section className="overview-next">
+                          </Field>
+                          <Field label="Logo URL" htmlFor="api-logo" optional>
+                            <Input
+                              id="api-logo"
+                              aria-label="Logo URL"
+                              type="url"
+                              placeholder="https://example.com/logo.png"
+                              value={text(logo.url)}
+                              onChange={(event) =>
+                                updateDocument({
+                                  ...document,
+                                  info: {
+                                    ...document.info,
+                                    'x-logo': {
+                                      ...logo,
+                                      url: event.target.value,
+                                    },
+                                  },
+                                })
+                              }
+                            />
+                          </Field>
+                        </FieldGrid>
+                      </Disclosure>
+                      <div className="flex items-center justify-between gap-3 border-t pt-4 text-sm text-muted-foreground">
                         <span>
                           {operationCount
                             ? `${operationCount} operation${operationCount === 1 ? '' : 's'}`
                             : 'No operations yet'}
                         </span>
-                        <button onClick={startOperation}>
-                          <Plus size={16} /> Add operation
-                        </button>
-                      </section>
-                    </>
-                  )}
-                </fieldset>
-                {diagnostics.length > 0 && (
-                  <button
-                    className="validation-summary has-issues"
-                    onClick={() => setView('validation')}
-                  >
-                    <span>
-                      {diagnostics.length} issue
-                      {diagnostics.length === 1 ? '' : 's'} found
-                    </span>
-                    <ChevronRight size={15} />
-                  </button>
+                        <Button variant="outline" onClick={startOperation}>
+                          <Plus /> Add operation
+                        </Button>
+                      </div>
+                    </div>
+                  </>
                 )}
-              </main>
+              </fieldset>
+            </div>
+          </main>
 
-              <section
-                id="validation-editor"
-                tabIndex={-1}
-                className="checks validation-page"
-                hidden={view !== 'validation'}
+          <section
+            id="validation-editor"
+            tabIndex={-1}
+            className="flex-1 px-4 py-6 outline-none md:px-8 md:py-8"
+            hidden={view !== 'validation'}
+          >
+            <div className="flex max-w-3xl flex-col gap-6">
+              <PageTitle>Checks</PageTitle>
+              {dirty && (
+                <Notice tone="warning">
+                  Results reflect the last applied source.
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0"
+                    onClick={() => setView('source')}
+                  >
+                    Review source changes
+                  </Button>
+                </Notice>
+              )}
+              <Section
+                title="Authoring checks"
+                meta={diagnostics.length || undefined}
               >
-                <h2 className="content-title">Checks</h2>
-                {dirty && (
-                  <div className="inline-notice">
-                    Results reflect the last applied source.{' '}
-                    <button
-                      className="text-button"
-                      onClick={() => setView('source')}
-                    >
-                      Review source changes
-                    </button>
-                  </div>
-                )}
-                <p className="validation-scope">
+                <Hint>
                   Titles, versions, path parameters, response descriptions,
                   status codes, and duplicate operation IDs.
-                </p>
+                </Hint>
                 {diagnostics.length ? (
-                  <ul>
+                  <ul className="divide-y rounded-md border">
                     {diagnostics.map((issue, index) => (
-                      <li key={index}>
-                        <code>{issue.location}</code>
+                      <li
+                        key={index}
+                        className="flex flex-col gap-0.5 px-3 py-2 text-sm"
+                      >
+                        <code className="text-xs text-muted-foreground">
+                          {issue.location}
+                        </code>
                         <span>{issue.message}</span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="check-success">
-                    <Check size={18} /> No issues
+                  <p className="flex items-center gap-2 text-sm text-success">
+                    <Check className="size-4" /> No issues
                   </p>
                 )}
-                <SpecificationChecks document={document} />
-              </section>
-
-              <section
-                id="source-editor"
-                tabIndex={-1}
-                className="source-pane"
-                hidden={view !== 'source'}
-                aria-label="Source editor"
-              >
-                <div className="source-toolbar">
-                  <div className="format-toggle" aria-label="Source format">
-                    {(['yaml', 'json'] as Format[]).map((item) => (
-                      <button
-                        key={item}
-                        disabled={importing}
-                        aria-pressed={format === item}
-                        onClick={() => changeFormat(item)}
-                      >
-                        {item.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    disabled={importing}
-                    onClick={() => {
-                      try {
-                        const next = parseApi(source);
-                        commit(
-                          { ...workspace, source: serializeApi(next, format) },
-                          'Source formatted.',
-                        );
-                      } catch (cause) {
-                        setError(
-                          cause instanceof Error
-                            ? cause.message
-                            : 'Correct the source before formatting.',
-                        );
-                      }
-                    }}
-                  >
-                    Format
-                  </button>
-                  <span className="completion-hint">
-                    Ctrl+Space for suggestions
-                  </span>
-                  {dirty && (
-                    <span className="source-draft">Unapplied changes</span>
-                  )}
-                  <button
-                    className={dirty ? 'primary' : ''}
-                    disabled={!dirty || importing}
-                    onClick={applySource}
-                  >
-                    Apply source
-                  </button>
-                </div>
-                <div className="code-container">
-                  <EditorBoundary
-                    source={source}
-                    onChange={changeSource}
-                    readOnly={importing}
-                  >
-                    <Suspense
-                      fallback={
-                        <div className="editor-loading" role="status">
-                          Loading source editor…
-                        </div>
-                      }
-                    >
-                      <SourceEditor
-                        source={source}
-                        format={format}
-                        theme={theme.resolved}
-                        readOnly={importing}
-                        onChange={changeSource}
-                      />
-                    </Suspense>
-                  </EditorBoundary>
-                </div>
-              </section>
+              </Section>
+              <SpecificationChecks document={document} />
             </div>
-          </div>
-          <footer className="statusbar">
-            <span className="status-message" role="status">
-              {notice}
-            </span>
-            <span className="app-version">v{version}</span>
-          </footer>
+          </section>
+
+          <section
+            id="source-editor"
+            tabIndex={-1}
+            className="flex min-h-0 flex-1 flex-col outline-none"
+            hidden={view !== 'source'}
+            aria-label="Source editor"
+          >
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+              <div
+                role="group"
+                aria-label="Source format"
+                className="flex rounded-md border p-0.5"
+              >
+                {(['yaml', 'json'] as Format[]).map((item) => (
+                  <Toggle
+                    key={item}
+                    size="sm"
+                    className="h-6 min-w-0 px-2.5 text-xs"
+                    disabled={importing}
+                    pressed={format === item}
+                    onPressedChange={() => changeFormat(item)}
+                  >
+                    {item.toUpperCase()}
+                  </Toggle>
+                ))}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={importing}
+                onClick={() => {
+                  try {
+                    const next = parseApi(source);
+                    commit(
+                      { ...workspace, source: serializeApi(next, format) },
+                      'Source formatted.',
+                    );
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error
+                        ? cause.message
+                        : 'Correct the source before formatting.',
+                    );
+                  }
+                }}
+              >
+                Format
+              </Button>
+              <span className="ml-auto hidden text-xs text-muted-foreground sm:inline">
+                <Kbd>Ctrl</Kbd> <Kbd>Space</Kbd> for suggestions
+              </span>
+              {dirty && (
+                <span className="text-xs text-warning">Unapplied changes</span>
+              )}
+              <Button
+                size="sm"
+                variant={dirty ? 'default' : 'outline'}
+                disabled={!dirty || importing}
+                onClick={applySource}
+              >
+                Apply source
+              </Button>
+            </div>
+            <div className="code-surface min-h-[400px] flex-1 md:min-h-0">
+              <EditorBoundary
+                source={source}
+                onChange={changeSource}
+                readOnly={importing}
+              >
+                <Suspense
+                  fallback={
+                    <div
+                      className="p-6 text-sm text-muted-foreground"
+                      role="status"
+                    >
+                      Loading source editor…
+                    </div>
+                  }
+                >
+                  <SourceEditor
+                    source={source}
+                    format={format}
+                    theme={theme.resolved}
+                    readOnly={importing}
+                    onChange={changeSource}
+                  />
+                </Suspense>
+              </EditorBoundary>
+            </div>
+          </section>
         </div>
       </div>
+      <footer className="flex h-7 shrink-0 items-center justify-between gap-3 border-t px-4 text-xs text-muted-foreground">
+        <span className="truncate" role="status">
+          {notice}
+        </span>
+        <span className="font-mono">v{version}</span>
+      </footer>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   isObject,
   text,
@@ -10,6 +10,9 @@ import {
 import { rewriteReferences } from '../domain/components';
 import { TextField } from './ComponentFields';
 import JsonField from './JsonField';
+import { Disclosure, FieldError, Hint } from './form';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 export function renamePath(
   doc: ApiDocument,
   from: string,
@@ -70,6 +73,7 @@ export default function PathSettings({
   onRename: (path: string) => void;
   expanded?: boolean;
 }) {
+  const id = useId();
   const [name, setName] = useState(path);
   const [error, setError] = useState('');
   const value = document.paths?.[path] ?? {};
@@ -79,42 +83,47 @@ export default function PathSettings({
       paths: { ...document.paths, [path]: { ...value, ...fields } },
     });
   return (
-    <details className="advanced-details" open={expanded || undefined}>
-      <summary>
-        Path settings <span>Shared by all methods</span>
-      </summary>
-      <div className="advanced-fields">
-        <form
-          className="component-name-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            try {
-              onChange(
-                renamePath(document, path, name.trim()),
-                'Path renamed. Review path parameters for the new address.',
-              );
-              onRename(name.trim());
-              setError('');
-            } catch (cause) {
-              setError(
-                cause instanceof Error
-                  ? cause.message
-                  : 'Could not rename path.',
-              );
-            }
-          }}
-        >
-          <label>
-            Path address
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <button disabled={name === path}>Rename path</button>
-          <button
+    <Disclosure
+      summary="Path settings"
+      meta="Shared by all methods"
+      open={expanded}
+      className="border-t"
+    >
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          try {
+            onChange(
+              renamePath(document, path, name.trim()),
+              'Path renamed. Review path parameters for the new address.',
+            );
+            onRename(name.trim());
+            setError('');
+          } catch (cause) {
+            setError(
+              cause instanceof Error ? cause.message : 'Could not rename path.',
+            );
+          }
+        }}
+      >
+        <label htmlFor={id} className="text-sm leading-none font-medium">
+          Path address
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            id={id}
+            required
+            className="min-w-48 flex-1 font-mono"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Button variant="outline" disabled={name === path}>
+            Rename path
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             disabled={name === path}
             onClick={() => {
               try {
@@ -134,75 +143,72 @@ export default function PathSettings({
             }}
           >
             Copy path
-          </button>
-        </form>
-        {error && (
-          <p role="alert" className="error-text">
-            {error}
-          </p>
-        )}
-        <p className="muted small">
-          Rename and copy include every method on this path.
-        </p>
-        <TextField
-          label="Path summary"
-          value={value.summary}
-          onChange={(summary) => patch({ summary })}
-        />
-        <TextField
-          label="Path description"
-          multiline
-          value={value.description}
-          onChange={(description) => patch({ description })}
-        />
-        <JsonField
-          label="Shared path parameters"
-          kind="array"
-          value={value.parameters}
-          onChange={(parameters) => patch({ parameters })}
-        />
-        <JsonField
-          label="Path servers"
-          kind="array"
-          value={value.servers}
-          onChange={(servers) => patch({ servers })}
-        />
-        <JsonField
-          label="Complete path definition"
-          value={value}
-          onChange={(value) =>
-            onChange({
-              ...document,
-              paths: { ...document.paths, [path]: value as JsonObject },
-            })
-          }
-        />
-        <button
-          className="danger-text"
-          onClick={() => {
-            const paths = { ...document.paths };
-            delete paths[path];
-            const next = { ...document, paths };
-            const ref = `#/paths/${encodeURIComponent(path.replace(/~/g, '~0').replace(/\//g, '~1'))}`;
-            if (
-              JSON.stringify(rewriteReferences(next, ref, '#removed-path')) !==
-              JSON.stringify(next)
-            ) {
-              setError(
-                'This path is referenced elsewhere. Remove those references first.',
-              );
-              return;
-            }
-            onChange(
-              next,
-              'Path and its operations removed. Undo restores them.',
+          </Button>
+        </div>
+      </form>
+      {error && <FieldError role="alert">{error}</FieldError>}
+      <Hint className="-mt-2">
+        Rename and copy include every method on this path.
+      </Hint>
+      <TextField
+        label="Path summary"
+        value={value.summary}
+        onChange={(summary) => patch({ summary })}
+      />
+      <TextField
+        label="Path description"
+        multiline
+        value={value.description}
+        onChange={(description) => patch({ description })}
+      />
+      <JsonField
+        label="Shared path parameters"
+        kind="array"
+        value={value.parameters}
+        onChange={(parameters) => patch({ parameters })}
+      />
+      <JsonField
+        label="Path servers"
+        kind="array"
+        value={value.servers}
+        onChange={(servers) => patch({ servers })}
+      />
+      <JsonField
+        label="Complete path definition"
+        value={value}
+        onChange={(value) =>
+          onChange({
+            ...document,
+            paths: { ...document.paths, [path]: value as JsonObject },
+          })
+        }
+      />
+      <Button
+        variant="ghost"
+        className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+        onClick={() => {
+          const paths = { ...document.paths };
+          delete paths[path];
+          const next = { ...document, paths };
+          const ref = `#/paths/${encodeURIComponent(path.replace(/~/g, '~0').replace(/\//g, '~1'))}`;
+          if (
+            JSON.stringify(rewriteReferences(next, ref, '#removed-path')) !==
+            JSON.stringify(next)
+          ) {
+            setError(
+              'This path is referenced elsewhere. Remove those references first.',
             );
-            onRename('');
-          }}
-        >
-          Remove path and all methods
-        </button>
-      </div>
-    </details>
+            return;
+          }
+          onChange(
+            next,
+            'Path and its operations removed. Undo restores them.',
+          );
+          onRename('');
+        }}
+      >
+        Remove path and all methods
+      </Button>
+    </Disclosure>
   );
 }
