@@ -2,10 +2,10 @@ import SchemaExampleMerge from './SchemaExampleMerge';
 import MarkdownInput from './MarkdownInput';
 import SchemaDetails from './SchemaDetails';
 import { useId, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { isObject, text, type JsonObject } from '../domain/document';
 import { componentRef, type ComponentCategory } from '../domain/components';
-import { Disclosure, Field, FieldError, Hint, Section } from './form';
+import { Field, FieldError, Hint, Section } from './form';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { NativeSelect, NativeSelectOption } from './ui/native-select';
@@ -180,13 +180,72 @@ export function Properties({
   return (
     <Section title="Properties" meta={keys.length || undefined}>
       {keys.length ? (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y overflow-hidden rounded-md border">
           {Object.entries(properties).map(([key, property]) => (
-            <li key={key} className="px-3">
-              <div className="flex min-h-11 items-center gap-3 py-1.5">
-                <code className="min-w-0 flex-1 truncate font-mono text-[13px]">
-                  {key}
-                </code>
+            <li key={key} className="relative">
+              {isObject(property) && depth < 8 ? (
+                <details className="group/property">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 pr-[18rem] pl-3 outline-none select-none hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:pr-[20rem] [&::-webkit-details-marker]:hidden">
+                    <ChevronRight
+                      className="size-4 shrink-0 text-muted-foreground transition-transform group-open/property:rotate-90"
+                      aria-hidden="true"
+                    />
+                    <code className="min-w-0 truncate font-mono text-[13px]">
+                      {key}
+                    </code>
+                    <span className="sr-only">details</span>
+                  </summary>
+                  <div className="flex flex-col gap-4 border-t px-3 py-4 pl-9">
+                    <TextField
+                      label={`${key} description`}
+                      value={property.description}
+                      onChange={(description) =>
+                        patch({
+                          properties: {
+                            ...properties,
+                            [key]: { ...property, description },
+                          },
+                        })
+                      }
+                    />
+                    {property.type === 'object' && (
+                      <Properties
+                        value={property}
+                        schemas={schemas}
+                        depth={depth + 1}
+                        patch={(fields) =>
+                          patch({
+                            properties: {
+                              ...properties,
+                              [key]: { ...property, ...fields },
+                            },
+                          })
+                        }
+                      />
+                    )}
+                    <SchemaDetails
+                      value={property}
+                      schemas={schemas}
+                      depth={depth + 1}
+                      patch={(fields) =>
+                        patch({
+                          properties: {
+                            ...properties,
+                            [key]: { ...property, ...fields },
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                </details>
+              ) : (
+                <div className="flex min-h-11 items-center pr-[18rem] pl-9 sm:pr-[20rem]">
+                  <code className="min-w-0 truncate font-mono text-[13px]">
+                    {key}
+                  </code>
+                </div>
+              )}
+              <div className="absolute top-1.5 right-3 flex items-center gap-3">
                 <div className="w-36 shrink-0 sm:w-44">
                   <SchemaChoice
                     compact
@@ -232,57 +291,6 @@ export function Properties({
                   <Trash2 />
                 </Button>
               </div>
-              {isObject(property) && depth < 8 && (
-                <Disclosure
-                  summary={
-                    <span className="text-[13px] font-normal text-muted-foreground">
-                      {key} details
-                    </span>
-                  }
-                  className="-mt-1 border-t-0 [&>summary]:min-h-8 [&>summary]:py-1"
-                >
-                  <TextField
-                    label={`${key} description`}
-                    value={property.description}
-                    onChange={(description) =>
-                      patch({
-                        properties: {
-                          ...properties,
-                          [key]: { ...property, description },
-                        },
-                      })
-                    }
-                  />
-                  {property.type === 'object' && (
-                    <Properties
-                      value={property}
-                      schemas={schemas}
-                      depth={depth + 1}
-                      patch={(fields) =>
-                        patch({
-                          properties: {
-                            ...properties,
-                            [key]: { ...property, ...fields },
-                          },
-                        })
-                      }
-                    />
-                  )}
-                  <SchemaDetails
-                    value={property}
-                    schemas={schemas}
-                    depth={depth + 1}
-                    patch={(fields) =>
-                      patch({
-                        properties: {
-                          ...properties,
-                          [key]: { ...property, ...fields },
-                        },
-                      })
-                    }
-                  />
-                </Disclosure>
-              )}
             </li>
           ))}
         </ul>
@@ -440,7 +448,7 @@ export function OAuthFields({
     <>
       <Section title="OAuth flow">
         <Choice
-          label="OAuth flow"
+          label="Flow type"
           value={kind}
           choices={[
             'authorizationCode',
@@ -491,36 +499,44 @@ export function OAuthFields({
         />
       </Section>
       <Section title="Scopes" meta={Object.keys(scopes).length || undefined}>
-        {Object.entries(scopes).map(([name, description]) => (
-          <div className="flex items-end gap-2" key={name}>
-            <code className="w-32 shrink-0 truncate pb-2 font-mono text-[13px]">
-              {name}
-            </code>
-            <div className="min-w-0 flex-1">
-              <TextField
-                label={`${name} description`}
-                value={description}
-                onChange={(next) =>
-                  update({ [scopeKey]: { ...scopes, [name]: next } })
-                }
-              />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="mb-0.5 text-muted-foreground hover:text-destructive"
-              aria-label={`Remove scope ${name}`}
-              onClick={() => {
-                const next = { ...scopes };
-                delete next[name];
-                update({ [scopeKey]: next });
-              }}
-            >
-              <Trash2 />
-            </Button>
+        {Object.entries(scopes).length > 0 && (
+          <div className="flex flex-col gap-2">
+            {Object.entries(scopes).map(([name, description]) => (
+              <div
+                className="grid grid-cols-[10rem_minmax(0,1fr)_2rem] items-center gap-2"
+                key={name}
+              >
+                <code className="truncate font-mono text-[13px]" title={name}>
+                  {name}
+                </code>
+                <Input
+                  aria-label={`${name} description`}
+                  value={text(description)}
+                  onChange={(event) =>
+                    update({
+                      [scopeKey]: { ...scopes, [name]: event.target.value },
+                    })
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="justify-self-end text-muted-foreground hover:text-destructive"
+                  aria-label={`Remove scope ${name}`}
+                  title="Remove scope"
+                  onClick={() => {
+                    const next = { ...scopes };
+                    delete next[name];
+                    update({ [scopeKey]: next });
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
@@ -534,29 +550,32 @@ export function OAuthFields({
             setError('');
           }}
         >
-          <div className="flex flex-wrap items-end gap-2">
-            <Field label="Scope name" htmlFor={`${id}-name`} className="w-40">
+          <div className="grid grid-cols-[10rem_minmax(0,1fr)_2rem] items-end gap-2">
+            <Field label="Scope name" htmlFor={`${id}-name`}>
               <Input
                 id={`${id}-name`}
+                className="font-mono"
                 value={scopeName}
                 onChange={(event) => setScopeName(event.target.value)}
                 required
                 placeholder="read:orders"
               />
             </Field>
-            <Field
-              label="Scope description"
-              htmlFor={`${id}-description`}
-              className="min-w-40 flex-1"
-            >
+            <Field label="Scope description" htmlFor={`${id}-description`}>
               <Input
                 id={`${id}-description`}
                 value={scopeDescription}
                 onChange={(event) => setScopeDescription(event.target.value)}
               />
             </Field>
-            <Button type="submit" variant="outline">
-              Add scope
+            <Button
+              type="submit"
+              variant="outline"
+              size="icon"
+              aria-label="Add scope"
+              title="Add scope"
+            >
+              <Plus />
             </Button>
           </div>
           {error && <FieldError role="alert">{error}</FieldError>}

@@ -34,6 +34,7 @@ import { Separator } from './components/ui/separator';
 import { Toggle } from './components/ui/toggle';
 import {
   Actions,
+  BreakableName,
   Disclosure,
   Field,
   FieldGrid,
@@ -575,7 +576,12 @@ export default function App() {
         </div>
         <Separator orientation="vertical" className="hidden h-5! md:block" />
         <div className="ml-auto flex items-center gap-1 md:ml-0">
-          <ThemePicker value={theme.preference} onChange={theme.chooseTheme} />
+          <div className="hidden sm:contents">
+            <ThemePicker
+              value={theme.preference}
+              onChange={theme.chooseTheme}
+            />
+          </div>
           <HeaderLinks />
           <Button
             variant="ghost"
@@ -604,7 +610,7 @@ export default function App() {
           </Button>
         </div>
       </header>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 md:h-11 md:flex-nowrap md:py-0">
+      <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5 sm:gap-2 md:h-11 md:py-0">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -636,7 +642,7 @@ export default function App() {
                 if (id === 'graph') setGraphVisited(true);
                 setView(id);
               }}
-              className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4"
+              className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm sm:px-2.5 text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4"
             >
               <Icon aria-hidden="true" />
               <span className="hidden sm:inline">{label}</span>
@@ -684,7 +690,10 @@ export default function App() {
           >
             <Redo2 />
           </Button>
-          <Separator orientation="vertical" className="mx-1 h-5!" />
+          <Separator
+            orientation="vertical"
+            className="mx-1 hidden h-5! sm:block"
+          />
           <Button
             variant="outline"
             size="sm"
@@ -694,7 +703,10 @@ export default function App() {
               setShowImport(true);
             }}
           >
-            <Upload /> {importing ? 'Importing…' : 'Import'}
+            <Upload />{' '}
+            <span className="sr-only sm:not-sr-only">
+              {importing ? 'Importing…' : 'Import'}
+            </span>
           </Button>
           <ExportMenu
             disabled={importing}
@@ -805,7 +817,7 @@ export default function App() {
           >
             <div className="p-2">
               <div
-                className="grid h-8 grid-cols-3 rounded-lg bg-muted p-[3px]"
+                className="flex h-8 rounded-lg bg-muted p-[3px]"
                 aria-label="Designer sections"
               >
                 {(['general', 'paths', 'components'] as const).map((tab) => (
@@ -821,7 +833,7 @@ export default function App() {
                         setAdding(false);
                       }
                     }}
-                    className="rounded-md text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-input/40"
+                    className="flex-auto rounded-md px-2 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-input/40"
                   >
                     {tab === 'paths' && async
                       ? 'Channels'
@@ -948,13 +960,19 @@ export default function App() {
                     {Object.keys(document.channels ?? {}).map((name) => (
                       <button
                         key={name}
-                        className={cn(sidebarItem, 'justify-start')}
+                        className={cn(
+                          sidebarItem,
+                          'h-auto min-h-8 justify-start py-1.5',
+                        )}
+                        title={name}
                         aria-current={
                           selected === `channel ${name}` ? 'page' : undefined
                         }
                         onClick={() => setSelected(`channel ${name}`)}
                       >
-                        <code className="truncate text-xs">{name}</code>
+                        <code className="line-clamp-2 text-xs [overflow-wrap:anywhere]">
+                          <BreakableName name={name} />
+                        </code>
                       </button>
                     ))}
                   </nav>
@@ -1013,8 +1031,8 @@ export default function App() {
           >
             <div
               className={cn(
-                'flex flex-col gap-6',
-                !showingComponents && 'max-w-3xl',
+                'mx-auto flex w-full flex-col gap-6',
+                showingComponents ? 'max-w-6xl' : 'max-w-3xl',
               )}
             >
               {dirty && (
@@ -1074,6 +1092,7 @@ export default function App() {
                         : undefined
                     }
                     onSelectChannel={(name) => setSelected(`channel ${name}`)}
+                    listInSidebar
                     document={document}
                     onChange={updateDocument}
                   />
@@ -1379,7 +1398,7 @@ export default function App() {
             className="flex-1 px-4 py-6 outline-none md:px-8 md:py-8"
             hidden={view !== 'validation'}
           >
-            <div className="flex max-w-3xl flex-col gap-6">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
               <PageTitle>Checks</PageTitle>
               {dirty && (
                 <Notice tone="warning">

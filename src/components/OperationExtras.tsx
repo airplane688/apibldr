@@ -10,6 +10,7 @@ import JsonField from './JsonField';
 import { SecurityRequirements } from './GeneralSettings';
 import { Disclosure, Section } from './form';
 import { Button } from './ui/button';
+import { Trash2 } from 'lucide-react';
 export default function OperationExtras({
   value,
   document,
@@ -69,6 +70,23 @@ export default function OperationExtras({
             <Disclosure
               key={i}
               open
+              variant="item"
+              actions={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove parameter ${i + 1}`}
+                  title="Remove parameter"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() =>
+                    patch({
+                      parameters: parameters.filter((_, j) => j !== i),
+                    })
+                  }
+                >
+                  <Trash2 />
+                </Button>
+              }
               summary={
                 text(parameter.name) ||
                 text(parameter.$ref) ||
@@ -98,18 +116,6 @@ export default function OperationExtras({
                   })
                 }
               />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() =>
-                  patch({
-                    parameters: parameters.filter((_, j) => j !== i),
-                  })
-                }
-              >
-                Remove parameter {i + 1}
-              </Button>
             </Disclosure>
           );
         })}
@@ -185,7 +191,11 @@ export default function OperationExtras({
                 },
               });
             return (
-              <Disclosure key={code} summary={`Response ${code}`}>
+              <Disclosure
+                key={code}
+                variant="item"
+                summary={`Response ${code}`}
+              >
                 <Choice
                   label={`Response ${code} definition`}
                   value={text(response.$ref) || 'Inline response'}

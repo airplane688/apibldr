@@ -21,7 +21,8 @@ export default function ExportMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
         <Button size="sm" variant={primary ? 'default' : 'outline'}>
-          <Download /> Export <ChevronDown className="opacity-60" />
+          <Download /> <span className="sr-only sm:not-sr-only">Export</span>
+          <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" aria-label="Export format">

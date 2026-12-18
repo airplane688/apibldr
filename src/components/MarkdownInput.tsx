@@ -39,7 +39,7 @@ export default function MarkdownInput({
   return (
     <div className="overflow-hidden rounded-md border border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
       <div
-        className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 p-1"
+        className="flex items-center gap-0.5 overflow-x-auto border-b bg-muted/40 p-1"
         role="toolbar"
         aria-label="Markdown formatting"
       >

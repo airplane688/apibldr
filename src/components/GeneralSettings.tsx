@@ -18,6 +18,8 @@ import {
   FieldError,
   FieldGrid,
   Hint,
+  ItemList,
+  PageHeader,
   PageTitle,
   Section,
 } from './form';
@@ -168,7 +170,7 @@ export default function GeneralSettings({
               {['name', 'email', 'url'].map((key) => (
                 <TextField
                   key={key}
-                  label={`Contact ${key}`}
+                  label={`Contact ${key === 'url' ? 'URL' : key}`}
                   value={contact[key]}
                   onChange={(v) => info({ contact: { ...contact, [key]: v } })}
                 />
@@ -282,11 +284,28 @@ export default function GeneralSettings({
           {!tags.length && <Hint>No tags yet.</Hint>}
         </div>
         {tags.length > 0 && (
-          <div className="border-y">
+          <ItemList>
             {tags.map(
               (tag, i) =>
                 isObject(tag) && (
-                  <Disclosure summary={text(tag.name)} key={i} open>
+                  <Disclosure
+                    summary={text(tag.name)}
+                    key={i}
+                    open
+                    variant="item"
+                    actions={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remove tag"
+                        title="Remove tag"
+                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => saveTags(tags.filter((_, j) => i !== j))}
+                      >
+                        <Trash2 />
+                      </Button>
+                    }
+                  >
                     <TextField
                       label={`${text(tag.name)} description`}
                       multiline
@@ -310,17 +329,10 @@ export default function GeneralSettings({
                         )
                       }
                     />
-                    <Button
-                      variant="ghost"
-                      className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      onClick={() => saveTags(tags.filter((_, j) => i !== j))}
-                    >
-                      <Trash2 /> Remove tag
-                    </Button>
                   </Disclosure>
                 ),
             )}
-          </div>
+          </ItemList>
         )}
       </>
     );
@@ -337,64 +349,74 @@ export default function GeneralSettings({
         ? { ...(document.servers as JsonObject), [key]: value }
         : servers.map(([k, s]) => (k === key ? value : s)),
     });
+  const addServer = (
+    <form
+      className="flex items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const key = name.trim();
+        if (
+          async &&
+          (!/^[a-zA-Z0-9._-]+$/.test(key) || servers.some(([k]) => k === key))
+        ) {
+          setError(
+            'Enter a unique server key using letters, digits, dots, underscores or hyphens.',
+          );
+          return;
+        }
+        const server = async
+          ? {
+              [asyncV3(document) ? 'host' : 'url']: 'localhost:9092',
+              protocol: 'kafka',
+            }
+          : { url: 'https://api.example.com' };
+        patch({
+          servers: async
+            ? {
+                ...(isObject(document.servers) ? document.servers : {}),
+                [key]: server,
+              }
+            : [...servers.map(([, s]) => s), server],
+        });
+        setName('');
+        setError('');
+      }}
+    >
+      {async && (
+        <Field label="Server key" htmlFor={id} className="flex-1">
+          <Input
+            id={id}
+            required
+            className="font-mono"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="production"
+          />
+        </Field>
+      )}
+      <Button type="submit">
+        <Plus /> Add server
+      </Button>
+    </form>
+  );
   return (
     <>
-      <PageTitle>Servers</PageTitle>
-      <div className="flex flex-col gap-4">
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const key = name.trim();
-            if (
-              async &&
-              (!/^[a-zA-Z0-9._-]+$/.test(key) ||
-                servers.some(([k]) => k === key))
-            ) {
-              setError(
-                'Enter a unique server key using letters, digits, dots, underscores or hyphens.',
-              );
-              return;
-            }
-            const server = async
-              ? {
-                  [asyncV3(document) ? 'host' : 'url']: 'localhost:9092',
-                  protocol: 'kafka',
-                }
-              : { url: 'https://api.example.com' };
-            patch({
-              servers: async
-                ? {
-                    ...(isObject(document.servers) ? document.servers : {}),
-                    [key]: server,
-                  }
-                : [...servers.map(([, s]) => s), server],
-            });
-            setName('');
-            setError('');
-          }}
-        >
-          {async && (
-            <Field label="Server key" htmlFor={id} className="flex-1">
-              <Input
-                id={id}
-                required
-                className="font-mono"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="production"
-              />
-            </Field>
-          )}
-          <Button type="submit">
-            <Plus /> Add server
-          </Button>
-        </form>
-        {error && <FieldError role="alert">{error}</FieldError>}
-        {!servers.length && <Hint>No servers yet.</Hint>}
-      </div>
+      {async ? (
+        <>
+          <PageTitle>Servers</PageTitle>
+          {addServer}
+        </>
+      ) : (
+        <PageHeader title="Servers" actions={addServer} />
+      )}
+      {(error || !servers.length) && (
+        <div className="flex flex-col gap-2">
+          {error && <FieldError role="alert">{error}</FieldError>}
+          {!servers.length && <Hint>No servers yet.</Hint>}
+        </div>
+      )}
       {servers.length > 0 && (
-        <div className="border-y">
+        <ItemList>
           {servers.map(([key, raw]) => {
             const value = isObject(raw) ? raw : {};
             const update = (fields: JsonObject) =>
@@ -404,6 +426,19 @@ export default function GeneralSettings({
               <Disclosure
                 key={key}
                 open
+                variant="item"
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Remove server"
+                    title="Remove server"
+                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    onClick={remove}
+                  >
+                    <Trash2 />
+                  </Button>
+                }
                 summary={
                   <span className="font-mono">
                     {async ? key : text(value.url) || 'Server'}
@@ -489,51 +524,45 @@ export default function GeneralSettings({
                   value={value}
                   onChange={(v) => setServer(key, v)}
                 />
-                <Button
-                  variant="ghost"
-                  className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => {
-                    if (async) {
-                      const ref = `#/servers/${encodeURIComponent(key.replace(/~/g, '~0').replace(/\//g, '~1'))}`;
-                      const hasRef =
-                        JSON.stringify(
-                          rewriteReferences(document, ref, '#removed-server'),
-                        ) !== JSON.stringify(document);
-                      const named = Object.values(document.channels ?? {}).some(
-                        (channel) =>
-                          Array.isArray(channel.servers) &&
-                          channel.servers.includes(key),
-                      );
-                      if (hasRef || named) {
-                        setError(
-                          'This server is used by a channel. Remove its references before deleting it.',
-                        );
-                        return;
-                      }
-                      const next = { ...(document.servers as JsonObject) };
-                      delete next[key];
-                      onChange(
-                        { ...document, servers: next },
-                        'Server removed. Undo restores it.',
-                      );
-                    } else
-                      onChange(
-                        {
-                          ...document,
-                          servers: servers
-                            .filter(([k]) => k !== key)
-                            .map(([, v]) => v),
-                        },
-                        'Server removed. Undo restores it.',
-                      );
-                  }}
-                >
-                  <Trash2 /> Remove server
-                </Button>
               </Disclosure>
             );
+            function remove() {
+              if (async) {
+                const ref = `#/servers/${encodeURIComponent(key.replace(/~/g, '~0').replace(/\//g, '~1'))}`;
+                const hasRef =
+                  JSON.stringify(
+                    rewriteReferences(document, ref, '#removed-server'),
+                  ) !== JSON.stringify(document);
+                const named = Object.values(document.channels ?? {}).some(
+                  (channel) =>
+                    Array.isArray(channel.servers) &&
+                    channel.servers.includes(key),
+                );
+                if (hasRef || named) {
+                  setError(
+                    'This server is used by a channel. Remove its references before deleting it.',
+                  );
+                  return;
+                }
+                const next = { ...(document.servers as JsonObject) };
+                delete next[key];
+                onChange(
+                  { ...document, servers: next },
+                  'Server removed. Undo restores it.',
+                );
+              } else
+                onChange(
+                  {
+                    ...document,
+                    servers: servers
+                      .filter(([k]) => k !== key)
+                      .map(([, v]) => v),
+                  },
+                  'Server removed. Undo restores it.',
+                );
+            }
           })}
-        </div>
+        </ItemList>
       )}
     </>
   );

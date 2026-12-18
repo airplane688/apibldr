@@ -20,10 +20,15 @@ customized:
 - Selects stay native (`NativeSelect`) and checkboxes and radios stay native, so
   keyboard, autofill, and test semantics match the platform.
 
-`src/components/form.tsx` holds the layout kit every editor uses: `PageTitle`,
-`Section` (titled group separated by a rule), `Field` (label above control, hint
-or error below), `FieldGrid` (two columns from `md`), `Actions`, `Disclosure`
-(native `<details>`), `Notice`, and `Method`. Prefer these and the `ui/`
+`src/components/form.tsx` holds the layout kit every editor uses: `PageTitle`
+and `PageHeader` (title with the page's primary action on the right), `Section`
+(titled group separated by a rule), `Field` (label above control, hint or error
+below; a trailing "(optional)" is rendered muted), `FieldGrid` (two columns from
+`md`), `Actions`, `Disclosure`, `ItemList`, `Notice`, and `Method`.
+`Disclosure` wraps native `<details>` in two variants: `section` rows share the
+content edge with no indent, and `item` cards hold one entry of a list (tag,
+server, parameter, message) with its remove action as an icon button in the card
+header. Nested disclosures never indent further. Prefer these and the `ui/`
 components over one-off Tailwind; add new shared patterns there rather than
 repeating class strings. Do not add hand-written CSS beyond the token layer in
 `src/index.css`.
@@ -48,12 +53,15 @@ The first row names the open API and holds document and app actions. The second
 row switches views and holds history, Import, and Export. Designer, Graph,
 Source, and Validation are separate views; Graph and Source use the full width.
 The Designer sidebar is 256px (288px from `lg`) on the `sidebar` surface; its
-entries are 32px rows with a trailing neutral count. Editor content is left
-aligned and capped at `max-w-3xl`; the component workspace uses the full width
-with a 16rem guidance column from `xl`. At 768px and wider the header rows stay
+entries are 32px rows with a trailing neutral count. Editor and Checks
+content is centered and capped at `max-w-3xl`; the component workspace is
+capped at `max-w-6xl` with a 16rem guidance column from `xl`. Destructive page
+actions (Remove operation, Remove channel) sit in the page header, quiet until
+hovered. At 768px and wider the header rows stay
 fixed while the sidebar and content scroll independently. Below 768px the
-header wraps, the sidebar sits above the content with a bounded height, and
-fields stack.
+title moves to its own line, view tabs and Import/Export become icon-only, the
+theme follows the system, the sidebar sits above the content with a bounded
+height, and fields stack.
 
 ## Type, color, and spacing
 

@@ -120,6 +120,10 @@
   input[type='radio'] {
     @apply size-4 accent-primary;
   }
+  /* Datalist suggestions open on typing; the native arrow looks like a select. */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
   /* Touch screens keep 44px targets; pointer devices use the denser sizes. */
   @media (pointer: coarse) {
     [data-slot='button'],

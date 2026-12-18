@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { Fragment, type ComponentProps, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -9,6 +9,22 @@ export function PageTitle({ className, ...props }: ComponentProps<'h2'>) {
       className={cn('text-lg font-semibold tracking-tight', className)}
       {...props}
     />
+  );
+}
+
+/** Page title with the page's primary actions on the right. */
+export function PageHeader({
+  title,
+  actions,
+}: {
+  title: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+      <PageTitle>{title}</PageTitle>
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
+    </div>
   );
 }
 
@@ -62,10 +78,13 @@ export function Field({
   hintId,
   error,
   errorId,
+  hideLabel,
   className,
   children,
 }: {
   label: ReactNode;
+  /** Keep the label for assistive technology when context already names it. */
+  hideLabel?: boolean;
   htmlFor?: string;
   optional?: boolean;
   hint?: ReactNode;
@@ -75,9 +94,19 @@ export function Field({
   className?: string;
   children: ReactNode;
 }) {
+  if (typeof label === 'string' && label.endsWith(' (optional)')) {
+    label = label.slice(0, -' (optional)'.length);
+    optional = true;
+  }
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium leading-none">
+      <label
+        htmlFor={htmlFor}
+        className={cn(
+          'text-sm leading-none font-medium',
+          hideLabel && 'sr-only',
+        )}
+      >
         {label}
         {optional && (
           <>
@@ -137,39 +166,80 @@ export function Actions({ className, ...props }: ComponentProps<'div'>) {
 
 /**
  * Native disclosure, so closed content stays in the document and keeps
- * find-in-page and form semantics.
+ * find-in-page and form semantics. `section` rows share the content edge;
+ * `item` cards hold one entry of a list, with optional header actions.
  */
 export function Disclosure({
   summary,
   meta,
   open,
+  actions,
+  variant = 'section',
   className,
   children,
 }: {
   summary: ReactNode;
   meta?: ReactNode;
   open?: boolean;
+  actions?: ReactNode;
+  variant?: 'section' | 'item';
   className?: string;
   children: ReactNode;
 }) {
-  return (
+  const item = variant === 'item';
+  const details = (
     <details
       open={open || undefined}
-      className={cn('group/disclosure border-t first:border-t-0', className)}
+      className={cn(
+        'group/disclosure',
+        item
+          ? 'rounded-lg border'
+          : 'border-t first:border-t-0 [&:last-child>div]:pb-0',
+        !actions && className,
+      )}
     >
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 py-2 text-sm font-medium select-none [&::-webkit-details-marker]:hidden">
+      <summary
+        className={cn(
+          'flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-[inherit] py-2 text-sm font-medium outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden',
+          item && 'px-3 hover:bg-muted/40',
+          actions && 'pr-12',
+        )}
+      >
         <ChevronRight
-          className="size-4 text-muted-foreground transition-transform group-open/disclosure:rotate-90"
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open/disclosure:rotate-90"
           aria-hidden="true"
         />
         {summary}
         {meta !== undefined && (
-          <span className="font-normal text-muted-foreground">{meta}</span>
+          <span className="font-normal text-muted-foreground tabular-nums">
+            {meta}
+          </span>
         )}
       </summary>
-      <div className="flex flex-col gap-4 pt-2 pb-6 pl-6">{children}</div>
+      <div
+        className={cn(
+          'flex flex-col gap-4',
+          item ? 'border-t px-3 pt-4 pb-4' : 'pt-2 pb-5',
+        )}
+      >
+        {children}
+      </div>
     </details>
   );
+  if (!actions) return details;
+  return (
+    <div className={cn('relative', className)}>
+      {details}
+      <div className="absolute top-1 right-1 flex items-center gap-1">
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+/** Stack of `item` disclosures. */
+export function ItemList({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('flex flex-col gap-2', className)} {...props} />;
 }
 
 /** Quiet inline message, e.g. unapplied source. */
@@ -220,4 +290,14 @@ export function Method({
       {method}
     </span>
   );
+}
+
+/** Lets long dotted or slashed names wrap at their separators. */
+export function BreakableName({ name }: { name: string }) {
+  return name.split(/(?<=[./])/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 }

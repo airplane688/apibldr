@@ -185,7 +185,7 @@ export default function PathSettings({
       />
       <Button
         variant="ghost"
-        className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="self-start text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         onClick={() => {
           const paths = { ...document.paths };
           delete paths[path];

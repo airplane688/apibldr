@@ -20,6 +20,7 @@ import { TextField, Choice } from './ComponentFields';
 import AsyncFields from './AsyncFields';
 import JsonField from './JsonField';
 import {
+  BreakableName,
   Disclosure,
   Field,
   FieldError,
@@ -34,8 +35,11 @@ export default function AsyncChannels({
   onChange,
   selectedChannel,
   onSelectChannel,
+  listInSidebar = false,
 }: {
   document: ApiDocument;
+  /** The app sidebar lists channels, so the page skips its own list. */
+  listInSidebar?: boolean;
   selectedChannel?: string;
   onSelectChannel?: (name: string) => void;
   onChange: (doc: ApiDocument, message?: string) => void;
@@ -115,7 +119,7 @@ export default function AsyncChannels({
               A channel is a topic, queue, routing key, or event address.
             </Hint>
           </div>
-        ) : (
+        ) : listInSidebar ? null : (
           <>
             <TextField
               label="Find a channel"
@@ -155,9 +159,26 @@ export default function AsyncChannels({
       </div>
       {Object.keys(channels).length > 0 && (
         <div className="flex flex-col gap-6 border-t pt-6">
-          <h3 className="font-mono text-base font-semibold break-all">
-            {active}
-          </h3>
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="min-w-0 pt-1 font-mono text-base font-semibold [overflow-wrap:anywhere]">
+              <BreakableName name={active} />
+            </h3>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              onClick={() =>
+                attempt(() =>
+                  save(
+                    removeChannel(document, active),
+                    'Channel removed. Undo restores it.',
+                  ),
+                )
+              }
+            >
+              <Trash2 /> Remove channel
+            </Button>
+          </div>
           {channel.$ref ? (
             <TextField
               label="Channel reference"
@@ -204,8 +225,26 @@ export default function AsyncChannels({
                   ).map(([key, message]) => (
                     <Disclosure
                       key={key}
+                      variant="item"
                       summary={<span className="font-mono">{key}</span>}
-                      className="first:border-t"
+                      actions={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Remove message"
+                          title="Remove message"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => {
+                            const next = {
+                              ...(channel.messages as JsonObject),
+                            };
+                            delete next[key];
+                            patch({ messages: next });
+                          }}
+                        >
+                          <Trash2 />
+                        </Button>
+                      }
                     >
                       <AsyncFields
                         category="messages"
@@ -223,19 +262,6 @@ export default function AsyncChannels({
                           })
                         }
                       />
-                      <Button
-                        variant="ghost"
-                        className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() => {
-                          const next = {
-                            ...(channel.messages as JsonObject),
-                          };
-                          delete next[key];
-                          patch({ messages: next });
-                        }}
-                      >
-                        <Trash2 /> Remove message
-                      </Button>
                     </Disclosure>
                   ))}
                   <div className="border-t pt-4">
@@ -290,8 +316,25 @@ export default function AsyncChannels({
                     <Disclosure
                       key={key}
                       open
+                      variant="item"
                       summary={<span className="font-mono">{key}</span>}
-                      className="first:border-t"
+                      actions={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Remove operation"
+                          title="Remove operation"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() =>
+                            save(
+                              patchAsyncOperation(document, active, key, null),
+                              'Operation removed. Undo restores it.',
+                            )
+                          }
+                        >
+                          <Trash2 />
+                        </Button>
+                      }
                     >
                       <TextField
                         label={`${key} summary`}
@@ -396,18 +439,6 @@ export default function AsyncChannels({
                           )
                         }
                       />
-                      <Button
-                        variant="ghost"
-                        className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() =>
-                          save(
-                            patchAsyncOperation(document, active, key, null),
-                            'Operation removed. Undo restores it.',
-                          )
-                        }
-                      >
-                        <Trash2 /> Remove operation
-                      </Button>
                     </Disclosure>
                   );
                 })}
@@ -444,20 +475,6 @@ export default function AsyncChannels({
               })
             }
           />
-          <Button
-            variant="ghost"
-            className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={() =>
-              attempt(() =>
-                save(
-                  removeChannel(document, active),
-                  'Channel removed. Undo restores it.',
-                ),
-              )
-            }
-          >
-            <Trash2 /> Remove channel
-          </Button>
         </div>
       )}
     </>

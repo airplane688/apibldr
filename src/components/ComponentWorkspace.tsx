@@ -432,7 +432,7 @@ export default function ComponentWorkspace({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="ml-auto text-destructive hover:text-destructive"
+                    className="ml-auto text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => {
                       try {
                         save(

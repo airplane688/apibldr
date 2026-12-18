@@ -60,10 +60,20 @@ export default function OperationEditor({
   const codes = Object.keys(responses).filter((key) => !key.startsWith('x-'));
   return (
     <>
-      <h2 className="flex items-baseline gap-3 text-lg font-semibold tracking-tight">
-        <Method method={operation.method} className="w-auto text-sm" />{' '}
-        <code className="min-w-0 font-mono break-all">{operation.path}</code>
-      </h2>
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h2 className="flex min-w-0 items-baseline gap-3 text-lg font-semibold tracking-tight">
+          <Method method={operation.method} className="w-auto text-sm" />{' '}
+          <code className="min-w-0 font-mono break-all">{operation.path}</code>
+        </h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          onClick={onDelete}
+        >
+          <Trash2 /> Remove operation
+        </Button>
+      </div>
       <Section title="Details">
         <FieldGrid>
           <Field label="Summary" htmlFor={`${id}-summary`} optional>
@@ -240,15 +250,6 @@ export default function OperationEditor({
         }
         patch={onPatch}
       />
-      <div className="border-t pt-6">
-        <Button
-          variant="ghost"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={onDelete}
-        >
-          <Trash2 /> Remove operation
-        </Button>
-      </div>
     </>
   );
 }

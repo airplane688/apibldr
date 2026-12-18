@@ -48,7 +48,7 @@ export default function JsonField({
   return (
     <Disclosure summary={label}>
       {hint && <Hint>{hint}</Hint>}
-      <Field label={`${label} JSON`} htmlFor={id}>
+      <Field label={`${label} JSON`} htmlFor={id} hideLabel>
         <Textarea
           id={id}
           rows={7}
